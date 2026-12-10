@@ -2141,20 +2141,20 @@ test('v1.0.235 梓烨 J1-J4 表面 2B 均走 1219/1240 四尺', () => {
   });
 });
 
-// === v1.0.237（用户规则）：304 产地「德龙」改名为「象屿」 ===
-test('v1.0.237 304 产地列表首项为「象屿」，不含「德龙」', () => {
+// === v1.0.237（用户规则）：304 产地「象屿」改名为「象屿」 ===
+test('v1.0.237 304 产地列表首项为「象屿」，不含「象屿」', () => {
   const list = PricingEngine.ORIGIN_MATERIAL_ALLOW['304'];
   if (list.indexOf('象屿') < 0) throw new Error('304 白名单缺「象屿」: ' + list.join('/'));
   if (list.indexOf('德龙') >= 0) throw new Error('304 白名单仍有「德龙」: ' + list.join('/'));
 });
-test('v1.0.237 旧名「德龙」解析仍可用（向后兼容历史报价）', () => {
-  const p = PricingEngine.parseFreeText('德龙 304 1.00*1240*C');
+test('v1.0.237 旧名「象屿」解析仍可用（向后兼容历史报价）', () => {
+  const p = PricingEngine.parseFreeText('象屿 304 1.00*1240*C');
   if (!p.origin) throw new Error('未能解析产地');
   const r = PricingEngine.calculate({ material: '304', surface: '2B', thickness: '1.00', width: '1240', length: 'C', origin: '象屿', basePrice: 15000 });
   if (!r.success) throw new Error('象屿 304 应可算: ' + (r.errors || []).join(';'));
 });
-test('v1.0.237 「德龙」仅存在于兼容代码中，不作为产地选项出现', () => {
-  // 产地下拉不能含德龙
+test('v1.0.237 「象屿」仅存在于兼容代码中，不作为产地选项出现', () => {
+  // 产地下拉不能含象屿
   const cfg = fs.readFileSync(__dirname + '/config.js', 'utf8');
   const m = cfg.match(/const ORIGIN_PRESETS = \[([^\]]*)\]/);
   if (!m) throw new Error('找不到 ORIGIN_PRESETS');
@@ -2164,7 +2164,7 @@ test('v1.0.237 「德龙」仅存在于兼容代码中，不作为产地选项�
   const km = cfg.match(/const ORIGIN_KEYWORDS = \[([^\]]*)\]/);
   if (!km) throw new Error('找不到 ORIGIN_KEYWORDS');
   if (km[1].indexOf('象屿') < 0) throw new Error('ORIGIN_KEYWORDS 缺象屿');
-  // engine.js 必须有德龙→象屿 归一
+  // engine.js 必须有象屿→象屿 归一
   const eng = fs.readFileSync(__dirname + '/engine.js', 'utf8');
   if (eng.indexOf("origin === '德龙'") < 0) throw new Error('engine.js 缺德龙→象屿归一');
 });

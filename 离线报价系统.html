@@ -997,7 +997,7 @@ const YANYAN_THICKNESS_SURCHARGE = [
   { min: 0.76, max: 3.00, price: 300  }
 ];
 
-// 304 厚度加价表 (元/吨) — 德龙/宏旺相同
+// 304 厚度加价表 (元/吨) — 象屿/宏旺相同
 const THICKNESS_SURCHARGE_304 = [
   { min: 0.28, max: 0.30, price: 1300 },
   { min: 0.31, max: 0.35, price: 1000 },
@@ -1010,7 +1010,7 @@ const THICKNESS_SURCHARGE_304 = [
 ];
 
 // 产地特异性厚度加价表 (201系列)
-// 未列出的产地使用默认 THICKNESS_SURCHARGE（宏旺/德龙标准）
+// 未列出的产地使用默认 THICKNESS_SURCHARGE（宏旺/象屿标准）
 const ORIGIN_THICKNESS_SURCHARGE = {
   '甬金': [
     { min: 0.25, max: 0.27, price: 2100 },
@@ -1330,10 +1330,10 @@ const SALES_MARKUP = {
 
 // 表面名称标准化映射
 // 预设常用产地
-const ORIGIN_PRESETS = ['宏旺', '青山', '联众', '甬金', '太钢', '德龙', '上克'];
+const ORIGIN_PRESETS = ['宏旺', '青山', '联众', '甬金', '太钢', '象屿', '上克'];
 
 // 自由文本解析中的产地关键词
-const ORIGIN_KEYWORDS = ['宏旺', '青山', '联众', '甬金', '太钢', '德龙', '上克',
+const ORIGIN_KEYWORDS = ['宏旺', '青山', '联众', '甬金', '太钢', '象屿', '上克',
   '北海诚德', '张浦', '酒钢', '宝钢', '鞍钢', '东方特钢'];
 
 const SURFACE_ALIASES = {
@@ -1584,7 +1584,7 @@ const PricingEngine = (() => {
     if (isYanYan) {
       return findInTable(YANYAN_THICKNESS_SURCHARGE, t);
     }
-    // 304：有产地特异性加价则用，否则用统一宏旺/德龙标准
+    // 304：有产地特异性加价则用，否则用统一宏旺/象屿标准
     if (material && (material === '304' || material.startsWith('304'))) {
       if (origin && ORIGIN_THICKNESS_SURCHARGE[origin]) {
         return findInTable(ORIGIN_THICKNESS_SURCHARGE[origin], t);
@@ -3039,7 +3039,7 @@ const App = (() => {
     h.push('</table>');
 
     // 304 表
-    h.push('<h4 class="ref-subtitle">宏旺304/德龙304</h4>');
+    h.push('<h4 class="ref-subtitle">宏旺304/象屿304</h4>');
     h.push('<table class="ref-table"><tr><th>厚度 (mm)</th><th>加价 (元/吨)</th></tr>');
     THICKNESS_SURCHARGE_304.forEach(t => {
       h.push(`<tr><td>${t.min}～${t.max}</td><td class="ref-num">+${t.price}</td></tr>`);

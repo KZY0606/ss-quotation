@@ -734,7 +734,7 @@ test('张浦 304 厚度上限 6.00mm（2026-08-20）', () => {
   eq(g(5.00), 500, '张浦 304 5.00 → 500（3.01-6.00 档）');
   eq(g(6.00), 500, '张浦 304 6.00 → 500（上限）');
   eq(g(6.10), null, '张浦 304 6.10 超上限 → null');
-  eq(PricingEngine.getThicknessSurcharge(5.00, false, '304', '德龙'), null, '德龙 304 5.00 仍超 3.00 上限 → null（不受张浦影响）');
+  eq(PricingEngine.getThicknessSurcharge(5.00, false, '304', '象屿'), null, '象屿 304 5.00 仍超 3.00 上限 → null（不受张浦影响）');
 });
 test('freeText: 430W/2BA 材质识别', () => {
   const p = PricingEngine.parseFreeText('宏旺 430W/2BA 0.40*1240*2500', {});
@@ -797,7 +797,7 @@ test('彩色表面小炉/大炉 /S /L（2026-08-21）', () => {
   eq(fee('砂面/拉丝(NO.4/HL)香槟金(板)/S', 0.5, 1240).sqmPrice, 7.5, '砂面/拉丝香槟金小炉 7.5');
   eq(fee('拉丝黄钛金(板)/L', 0.5, 1240).sqmPrice, 5, '拉丝黄钛金大炉 5');
   eq(fee('磨砂黄钛金(板)/S', 0.5, 1240).sqmPrice, 7.5, '磨砂黄钛金小炉同价 7.5');
-  const r = PricingEngine.calculate({origin:'德龙', material:'304', surface:'8K黄钛金(板)/S', thickness:'0.50', width:'1240', length:'2500', basePrice:10000, packing: '木架' });
+  const r = PricingEngine.calculate({origin:'象屿', material:'304', surface:'8K黄钛金(板)/S', thickness:'0.50', width:'1240', length:'2500', basePrice:10000, packing: '木架' });
   eq(r.success, true, '带 /S 表面正常计算');
   eq(r.detail.normSurface, '8K黄钛金/S', 'normSurface 保留 /S');
 });
@@ -810,8 +810,8 @@ test('宏旺304 新增 0.26-0.27 +1500（2026-08-21）', () => {
   eq(g('宏旺', 0.80), 300, '宏旺 0.80 → 300');
   eq(g('宏旺', 3.00), 300, '宏旺 3.00 → 300（上限）');
   eq(g('宏旺', 0.25), null, '宏旺 0.25 超薄 → null');
-  eq(g('德龙', 0.26), null, '德龙 0.26 不受影响 → null');
-  eq(g('德龙', 0.28), 1300, '德龙 0.28 仍 1300');
+  eq(g('象屿', 0.26), null, '象屿 0.26 不受影响 → null');
+  eq(g('象屿', 0.28), 1300, '象屿 0.28 仍 1300');
   eq(g('张浦', 0.26), 2100, '张浦 0.26 → 2100（2026-08-24 张浦 304 新表含 0.26-0.27 档）');
   const r = PricingEngine.calculate({origin:'宏旺', material:'304', surface:'2B', thickness:'0.26', width:'1240', length:'2500', basePrice:10000, packing: '木架' });
   eq(r.success, true, '宏旺 304 0.26 可算');
@@ -993,10 +993,10 @@ test('平板加价: 410/430 1280 2100-2500 = 400（1280毛边）', () => sheetMa
 test('平板加价: 410/430 1280 3000-4000 = 450（1280毛边）', () => sheetMarkupCase('4104301280l', '430B/2BA', 1280, 3500, 450, true, '瑞钢'));
 test('平板加价: 410/430 1250 2100-2500 = 600（1250齐边）', () => sheetMarkupCase('4104301250s', '430B/2BA', 1250, 2440, 600, true, '瑞钢'));
 test('平板加价: 410/430 1250 3000-4000 = 650（1250齐边）', () => sheetMarkupCase('4104301250l', '410S/2BA', 1250, 3000, 650, true, '宏旺'));
-test('平板加价: 304 1280 2100-2500 = 500（1280毛边）', () => sheetMarkupCase('3041280s', '304', 1280, 2440, 500, true, '德龙'));
-test('平板加价: 304 1280 3000-4000 = 550（1280毛边）', () => sheetMarkupCase('3041280l', '304', 1280, 3500, 550, true, '德龙'));
-test('平板加价: 304 1250 2100-2500 = 700（1250齐边）', () => sheetMarkupCase('3041250s', '304', 1250, 2440, 700, true, '德龙'));
-test('平板加价: 304 1250 3000-4000 = 750（1250齐边）', () => sheetMarkupCase('3041250l', '304', 1250, 3500, 750, true, '德龙'));
+test('平板加价: 304 1280 2100-2500 = 500（1280毛边）', () => sheetMarkupCase('3041280s', '304', 1280, 2440, 500, true, '象屿'));
+test('平板加价: 304 1280 3000-4000 = 550（1280毛边）', () => sheetMarkupCase('3041280l', '304', 1280, 3500, 550, true, '象屿'));
+test('平板加价: 304 1250 2100-2500 = 700（1250齐边）', () => sheetMarkupCase('3041250s', '304', 1250, 2440, 700, true, '象屿'));
+test('平板加价: 304 1250 3000-4000 = 750（1250齐边）', () => sheetMarkupCase('3041250l', '304', 1250, 3500, 750, true, '象屿'));
 test('平板加价: 316L 1280 2100-2500 = 700（1280毛边）', () => sheetMarkupCase('316l1280s', '316L', 1280, 2440, 700, true, '张浦'));
 test('平板加价: 316L 1280 3000-4000 = 750（1280毛边）', () => sheetMarkupCase('316l1280l', '316L', 1280, 3500, 750, true, '张浦'));
 test('平板加价: 316L 1250 3000-4000 = 950（1250齐边）', () => sheetMarkupCase('316l1250l', '316L', 1250, 3500, 950, true, '张浦'));
@@ -1007,32 +1007,32 @@ test('平板加价: 201 1250 卷板也报错 + 304 1250 照常（对照）', () 
   eq(r2.success, true, '304 1250 仍可算: ' + JSON.stringify(r2.errors)); eq(r2.detail.markup, 700);
 });
 test('平板加价: 1280 长度边界 2500=s / 3000=l（304）', () => {
-  const r1 = PricingEngine.calculate({origin:'德龙', material:'304', surface:'2B', thickness:'0.50', width:'1280', length:'2500', film1:'', film2:'', basePrice: 13000, packing: '木架'});
+  const r1 = PricingEngine.calculate({origin:'象屿', material:'304', surface:'2B', thickness:'0.50', width:'1280', length:'2500', film1:'', film2:'', basePrice: 13000, packing: '木架'});
   eq(r1.success, true, '2500 应成功: ' + JSON.stringify(r1.errors)); eq(r1.detail.markup, 500);
-  const r2 = PricingEngine.calculate({origin:'德龙', material:'304', surface:'2B', thickness:'0.50', width:'1280', length:'3000', film1:'', film2:'', basePrice: 13000, packing: '木架'});
+  const r2 = PricingEngine.calculate({origin:'象屿', material:'304', surface:'2B', thickness:'0.50', width:'1280', length:'3000', film1:'', film2:'', basePrice: 13000, packing: '木架'});
   eq(r2.success, true); eq(r2.detail.markup, 550);
 });
-test('平板加价: 1250 长度区间外报错 1250*2800（304）', () => sheetMarkupCase('3041250bad', '304', 1250, 2800, null, false, '德龙'));
+test('平板加价: 1250 长度区间外报错 1250*2800（304）', () => sheetMarkupCase('3041250bad', '304', 1250, 2800, null, false, '象屿'));
 test('平板加价: 1280 长度区间外报错 1280*1800（430）', () => sheetMarkupCase('4301280bad', '430', 1280, 1800, null, false, '瑞钢'));
 test('平板加价: 304 1280 出口木箱 = 550（500+50）', () => {
-  const r = PricingEngine.calculate({origin:'德龙', material:'304', surface:'2B', thickness:'0.50', width:'1280', length:'2440', film1:'', film2:'', basePrice: 13000, packing: '出口木箱'});
+  const r = PricingEngine.calculate({origin:'象屿', material:'304', surface:'2B', thickness:'0.50', width:'1280', length:'2440', film1:'', film2:'', basePrice: 13000, packing: '出口木箱'});
   eq(r.success, true, JSON.stringify(r.errors)); eq(r.detail.markup, 550);
 });
 
 // ===== 1500 齐边 / 1530 毛边 平板销售加价细分（2026-08-22 用户规则，出口木架基准；201/304/410/430 合并 std 组，316L 独立）=====
 // 长度区间：2100-3055 = s，3056-4000 = l（与 1219/1240/1250/1280 的 2100-2500/3000-4000 不同）
 test('平板加价: std 1530 2100-3055 = 400（1530毛边）', () => sheetMarkupCase('std1530s', '201J2', 1530, 2440, 400, true, '', '1.00'));
-test('平板加价: std 1530 3056-4000 = 450（1530毛边）', () => sheetMarkupCase('std1530l', '304', 1530, 3500, 450, true, '德龙'));
+test('平板加价: std 1530 3056-4000 = 450（1530毛边）', () => sheetMarkupCase('std1530l', '304', 1530, 3500, 450, true, '象屿'));
 test('平板加价: std 1500 2100-3055 = 500（1500齐边）', () => sheetMarkupCase('std1500s', '201J2', 1500, 2440, 500, true, '', '1.00'));
-test('平板加价: std 1500 3056-4000 = 550（1500齐边）', () => sheetMarkupCase('std1500l', '304', 1500, 3500, 550, true, '德龙'));
+test('平板加价: std 1500 3056-4000 = 550（1500齐边）', () => sheetMarkupCase('std1500l', '304', 1500, 3500, 550, true, '象屿'));
 test('平板加价: 316L 1530 2100-3055 = 500（1530毛边）', () => sheetMarkupCase('316l1530s', '316L', 1530, 2440, 500, true, '张浦'));
 test('平板加价: 316L 1530 3056-4000 = 550（1530毛边）', () => sheetMarkupCase('316l1530l', '316L', 1530, 3500, 550, true, '张浦'));
 test('平板加价: 316L 1500 2100-3055 = 700（1500齐边）', () => sheetMarkupCase('316l1500s', '316L', 1500, 2440, 700, true, '张浦'));
 test('平板加价: 316L 1500 3056-4000 = 750（1500齐边）', () => sheetMarkupCase('316l1500l', '316L', 1500, 3500, 750, true, '张浦'));
 test('平板加价: 1500/1530 边界 3055=s 3056=l（std 1530）', () => {
-  const r1 = PricingEngine.calculate({origin:'德龙', material:'304', surface:'2B', thickness:'0.50', width:'1530', length:'3055', film1:'', film2:'', basePrice: 13000, packing: '木架'});
+  const r1 = PricingEngine.calculate({origin:'象屿', material:'304', surface:'2B', thickness:'0.50', width:'1530', length:'3055', film1:'', film2:'', basePrice: 13000, packing: '木架'});
   eq(r1.success, true, '3055 应成功: ' + JSON.stringify(r1.errors)); eq(r1.detail.markup, 400);
-  const r2 = PricingEngine.calculate({origin:'德龙', material:'304', surface:'2B', thickness:'0.50', width:'1530', length:'3056', film1:'', film2:'', basePrice: 13000, packing: '木架'});
+  const r2 = PricingEngine.calculate({origin:'象屿', material:'304', surface:'2B', thickness:'0.50', width:'1530', length:'3056', film1:'', film2:'', basePrice: 13000, packing: '木架'});
   eq(r2.success, true, '3056 应成功: ' + JSON.stringify(r2.errors)); eq(r2.detail.markup, 450);
   const r3 = PricingEngine.calculate({origin:'张浦', material:'316L', surface:'2B', thickness:'0.50', width:'1500', length:'3055', film1:'', film2:'', basePrice: 15000, packing: '木架'});
   eq(r3.success, true, '1500 3055 应成功'); eq(r3.detail.markup, 700);
@@ -1040,9 +1040,9 @@ test('平板加价: 1500/1530 边界 3055=s 3056=l（std 1530）', () => {
   eq(r4.success, true, '1500 3056 应成功'); eq(r4.detail.markup, 750);
 });
 test('平板加价: 1500/1530 长度区间外报错 1530*2000 / 1500*4100', () => {
-  const r1 = PricingEngine.calculate({origin:'德龙', material:'304', surface:'2B', thickness:'0.50', width:'1530', length:'2000', film1:'', film2:'', basePrice: 13000, packing: '木架'});
+  const r1 = PricingEngine.calculate({origin:'象屿', material:'304', surface:'2B', thickness:'0.50', width:'1530', length:'2000', film1:'', film2:'', basePrice: 13000, packing: '木架'});
   eq(r1.success, false, '1530*2000 应报错'); eq(r1.errors.length > 0, true);
-  const r2 = PricingEngine.calculate({origin:'德龙', material:'304', surface:'2B', thickness:'0.50', width:'1500', length:'4100', film1:'', film2:'', basePrice: 13000, packing: '木架'});
+  const r2 = PricingEngine.calculate({origin:'象屿', material:'304', surface:'2B', thickness:'0.50', width:'1500', length:'4100', film1:'', film2:'', basePrice: 13000, packing: '木架'});
   eq(r2.success, false, '1500*4100 应报错'); eq(r2.errors.length > 0, true);
 });
 test('平板加价: 201 1530 走新细分价 400（std 组含 201）', () => sheetMarkupCase('std1530s_201', '201J2', 1530, 2440, 400, true, '', '1.00'));
@@ -1057,11 +1057,11 @@ test('平板加价: 316L 1524 归类 1500（2100-3055=700 / 3056-4000=750）', (
   const r2 = PricingEngine.calculate({origin:'张浦', material:'316L', surface:'2B', thickness:'1.00', width:'1524', length:'3500', film1:'', film2:'', basePrice: 15000, packing: '木架'});
   eq(r2.success, true, JSON.stringify(r2.errors)); eq(r2.detail.markup, 750);
 });
-test('平板加价: 1524 长度区间外报错 1524*2000（区间 2100-3055/3056-4000）', () => sheetMarkupCase('w1524_bad', '304', 1524, 2000, null, false, '德龙', '1.00'));
+test('平板加价: 1524 长度区间外报错 1524*2000（区间 2100-3055/3056-4000）', () => sheetMarkupCase('w1524_bad', '304', 1524, 2000, null, false, '象屿', '1.00'));
 test('平板加价: 1524 边界 3055=s 3056=l（std）', () => {
-  const r1 = PricingEngine.calculate({origin:'德龙', material:'304', surface:'2B', thickness:'1.00', width:'1524', length:'3055', film1:'', film2:'', basePrice: 13000, packing: '木架'});
+  const r1 = PricingEngine.calculate({origin:'象屿', material:'304', surface:'2B', thickness:'1.00', width:'1524', length:'3055', film1:'', film2:'', basePrice: 13000, packing: '木架'});
   eq(r1.success, true, JSON.stringify(r1.errors)); eq(r1.detail.markup, 500);
-  const r2 = PricingEngine.calculate({origin:'德龙', material:'304', surface:'2B', thickness:'1.00', width:'1524', length:'3056', film1:'', film2:'', basePrice: 13000, packing: '木架'});
+  const r2 = PricingEngine.calculate({origin:'象屿', material:'304', surface:'2B', thickness:'1.00', width:'1524', length:'3056', film1:'', film2:'', basePrice: 13000, packing: '木架'});
   eq(r2.success, true, JSON.stringify(r2.errors)); eq(r2.detail.markup, 550);
 });
 test('平板加价: 201 1280 不计算（2026-08-22 用户规则，卷板/平板都报错）', () => {
@@ -1586,7 +1586,7 @@ test('v1.0.105: 316L 平板组成（1500 → 1500齐边(316L)）', () => {
 
 
 test('v1.0.107: 过磅平板销售加价 5 档包装（304 1280*2500 基准500）：出口木箱550/密封木箱650/出口铁架600/出口铁箱650', () => {
-  const mk = (p) => { const r = PricingEngine.calculate({ origin: '德龙', material: '304', surface: '2B', thickness: '0.50', width: '1280', length: '2500', film1: '', film2: '', basePrice: 13000, packing: p }); return r.success ? { m: r.detail.markup, rf: r.detail.markupDetail.rackFee, rl: r.detail.markupDetail.rackLabel, tot: r.detail.markupDetail.total } : { err: r.errors }; };
+  const mk = (p) => { const r = PricingEngine.calculate({ origin: '象屿', material: '304', surface: '2B', thickness: '0.50', width: '1280', length: '2500', film1: '', film2: '', basePrice: 13000, packing: p }); return r.success ? { m: r.detail.markup, rf: r.detail.markupDetail.rackFee, rl: r.detail.markupDetail.rackLabel, tot: r.detail.markupDetail.total } : { err: r.errors }; };
   const a = mk('木架'); eq(a.m === 500 && a.rf === 100 && a.rl === '木架' && a.tot === 500, true, '木架=' + JSON.stringify(a));
   const b = mk('出口木箱'); eq(b.m === 550 && b.rf === 150 && b.rl === '出口木箱' && b.tot === 550, true, '出口木箱=' + JSON.stringify(b));
   const c = mk('密封木箱'); eq(c.m === 650 && c.rf === 250 && c.rl === '密封木箱' && c.tot === 650, true, '密封木箱=' + JSON.stringify(c));

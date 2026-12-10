@@ -1154,9 +1154,20 @@
     return out;
   }
   // 候选 = 词典值（按词典顺序在前）+ 表格里已出现过的值
+  // v1.0.238（用户规则）：产地「德龙」改名「象屿」，历史单据里存的是旧名，下拉展示时归一
+  var ORIGIN_LEGACY_ALIAS = { '德龙': '象屿', '德龙304': '象屿' };
+  function normalizeOriginVal(v) {
+    var s = String(v == null ? '' : v).trim();
+    return ORIGIN_LEGACY_ALIAS[s] || s;
+  }
   function combinedVals(k) {
     var out = dictCols(k).slice();
     dataVals(k).forEach(function (v) { if (out.indexOf(v) < 0) out.push(v); });
+    // v1.0.238：产地统一归一，历史单据里的「德龙」并入「象屿」，避免下拉重复出现旧名
+    if (k === 'origin') {
+      var seen = {};
+      out = out.map(normalizeOriginVal).filter(function (v) { if (!v || seen[v]) return false; seen[v] = 1; return true; });
+    }
     return out;
   }
   async function loadDict() {

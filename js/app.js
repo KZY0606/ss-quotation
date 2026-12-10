@@ -27,8 +27,8 @@ const App = (() => {
   // v1.0.230：新增产地「宝嘉」——只有四尺（1219/1240、1250/1280 两档），J1-J4 × 2B/2BB/BA/2BA 共 12 种基价
   const ORIGINS_201 = ['宏旺', '宝嘉'];
   // 304 产地顺序（2026-08-20 用户指定）：象屿、宏旺、上克、甬金、张浦、太钢
-  // v1.0.237（用户规则）：304 产地「德龙」改名为「象屿」
-  // 旧名兼容：云端/本地历史数据的 key 仍是「德龙」，读取时统一归一为「象屿」，避免已保存基价丢失
+  // v1.0.237（用户规则）：304 产地「象屿」改名为「象屿」
+  // 旧名兼容：云端/本地历史数据的 key 仍是「象屿」，读取时统一归一为「象屿」，避免已保存基价丢失
   function normalizeOrigin304(o) {
     var s = String(o == null ? '' : o).trim();
     if (s === '德龙' || s === '德龙304') return '象屿';
@@ -975,7 +975,7 @@ const App = (() => {
       if (!raw304) return;
       const data304 = JSON.parse(raw304);
       for (const [o, p] of Object.entries(data304)) {
-        // v1.0.237：本地缓存旧 key「德龙」归一为「象屿」，避免已保存基价丢失
+        // v1.0.237：本地缓存旧 key「象屿」归一为「象屿」，避免已保存基价丢失
         const o2 = normalizeOrigin304(o);
         if (originPrices304.hasOwnProperty(o2) || originOrder.includes(o2)) {
           originPrices304[o2] = p;
@@ -1069,7 +1069,7 @@ const App = (() => {
     }
     if (p.originPrices304 && typeof p.originPrices304 === 'object') {
       for (const [o, v] of Object.entries(p.originPrices304)) {
-        // v1.0.237：旧云端数据 key「德龙」归一为「象屿」
+        // v1.0.237：旧云端数据 key「象屿」归一为「象屿」
         const o2 = normalizeOrigin304(o);
         if (originPrices304.hasOwnProperty(o2) || originOrder.includes(o2)) { originPrices304[o2] = v; lockedOrigins304[o2] = false; changed = true; }
       }
