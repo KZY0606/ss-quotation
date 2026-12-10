@@ -1160,7 +1160,13 @@
     var s = String(v == null ? '' : v).trim();
     return ORIGIN_LEGACY_ALIAS[s] || s;
   }
+  // v1.0.241 性能优化：combinedVals 结果按「字典版本 + 数据版本」缓存。
+  // 原来每渲染一个字典单元格就要遍历全部 items 去重（O(n²)），
+  // 1000 条数据 × 500 行 × 8 个字典列 = 4000 次全表扫描，进入编辑模式要等数百毫秒。
+  var _cvCache = {};
+  function invalidateCombinedVals() { _cvCache = {}; }
   function combinedVals(k) {
+    if (_cvCache[k]) return _cvCache[k];
     var out = dictCols(k).slice();
     dataVals(k).forEach(function (v) { if (out.indexOf(v) < 0) out.push(v); });
     // v1.0.238：产地统一归一，历史单据里的「德龙」并入「象屿」，避免下拉重复出现旧名
@@ -1168,12 +1174,14 @@
       var seen = {};
       out = out.map(normalizeOriginVal).filter(function (v) { if (!v || seen[v]) return false; seen[v] = 1; return true; });
     }
+    _cvCache[k] = out;
     return out;
   }
   async function loadDict() {
     try {
       var r = await api({ action: 'dictget' });
       if (r && r.dict) { dictAll = r.dict; if (!dictAll.cols) dictAll.cols = {}; if (!dictAll.extra) dictAll.extra = {}; }
+      invalidateCombinedVals();   // v1.0.241 词典变了，缓存失效
       if (r && r.label) dictLabel = r.label;
       if (r && r.defaults) dictDef = r.defaults;
     } catch (e) { /* 词典拉取失败不影响主流程 */ }
@@ -2119,12 +2127,92 @@
       if (et) et.textContent = (boardRowsOf(board).length ? '当前筛选 / 搜索无匹配' : (board === 'progress' ? '生产进度板块显示「生产中」的货，先到生产中板块录入或转过来' : '该板块暂无数据，点「＋ 入仓」或「📥 导入 Excel/CSV」开始'));
       return;
     }
-    tb.innerHTML = rows.map(function (it) { return rowHtml(it, cols); }).join('');
+    // v1.0.241 性能优化：数据量大时启用虚拟滚动——只渲染可视区域的行（上下留缓冲），    // 避免一次性创建上万行 × 20 列的 input 节点导致进入编辑模式卡顿。    renderRowsVirtual(rows, cols);
     var ca = $('ckAll');
     if (ca) {
       var ids = rows.map(function (r) { return r.id; });
       ca.checked = ids.length > 0 && ids.every(function (i) { return !!picks[i]; });
     }
+  }
+
+  // ===== v1.0.241 虚拟滚动 =====
+  var VIRTUAL_THRESHOLD = 120;      // 超过这个行数启用虚拟滚动
+  var VIRTUAL_BUFFER = 30;          // 可视区上下各多渲染多少行
+  var _vrRows = [], _vrCols = [], _vrRenderedFrom = -1, _vrRenderedTo = -1, _vrRowH = 34;
+
+  function renderRowsVirtual(rows, cols) {
+    var tb = $('tbody');
+    _vrRows = rows; _vrCols = cols;
+    if (rows.length <= VIRTUAL_THRESHOLD) {
+      _vrRenderedFrom = -1; _vrRenderedTo = -1;
+      tb.innerHTML = rows.map(function (it) { return rowHtml(it, cols); }).join('');
+      return;
+    }
+    // 数据多：先按默认行高铺一次，然后下一帧量真实行高再校正
+    paintVirtual(true);
+    (window.requestAnimationFrame || function (f) { setTimeout(f, 16); })(function () {
+      var fr = tb.querySelector('tr:not(.vr-pad)');
+      if (fr && fr.offsetHeight > 20 && Math.abs(fr.offsetHeight - _vrRowH) > 1) {
+        _vrRowH = fr.offsetHeight;
+        paintVirtual(true);
+      }
+    });
+  }
+
+  function paintVirtual(force) {
+    var tb = $('tbody'), card = $('tblCard');
+    if (!tb || !card || !_vrRows.length) return;
+    var total = _vrRows.length;
+    var h = _vrRowH || 34;
+    var viewTop = card.scrollTop;
+    var viewH = card.clientHeight || 600;
+    var start = Math.max(0, Math.floor(viewTop / h) - VIRTUAL_BUFFER);
+    var end = Math.min(total, Math.ceil((viewTop + viewH) / h) + VIRTUAL_BUFFER);
+    if (!force && start === _vrRenderedFrom && end === _vrRenderedTo) return;
+    _vrRenderedFrom = start; _vrRenderedTo = end;
+    var padTop = start * h;
+    var padBottom = Math.max(0, (total - end) * h);
+    var cols = _vrCols;
+    var html = '';
+    if (padTop > 0) html += '<tr class="vr-pad" style="height:' + padTop + 'px"><td colspan="' + cols.length + '" style="padding:0;border:none"></td></tr>';
+    for (var i = start; i < end; i++) html += rowHtml(_vrRows[i], cols);
+    if (padBottom > 0) html += '<tr class="vr-pad" style="height:' + padBottom + 'px"><td colspan="' + cols.length + '" style="padding:0;border:none"></td></tr>';
+    tb.innerHTML = html;
+  }
+
+  // v1.0.241：把渲染窗口移动到指定数据索引附近，并返回该行元素（键盘导航跨出渲染区时用）
+  function seekVirtualTo(idx) {
+    if (!_vrRows.length || _vrRows.length <= VIRTUAL_THRESHOLD) return null;
+    var tb = $('tbody'), card = $('tblCard');
+    if (!tb) return null;
+    var h = _vrRowH || 34;
+    var viewH = (card && card.clientHeight) || 600;
+    var per = Math.ceil(viewH / h) + VIRTUAL_BUFFER * 2;
+    var start = Math.max(0, idx - Math.floor(per / 2));
+    var end = Math.min(_vrRows.length, start + per);
+    if (start === _vrRenderedFrom && end === _vrRenderedTo) return tb.querySelector('tr[data-id="' + _vrRows[idx].id + '"]');
+    _vrRenderedFrom = start; _vrRenderedTo = end;
+    var padTop = start * h;
+    var padBottom = Math.max(0, (_vrRows.length - end) * h);
+    var html = '';
+    if (padTop > 0) html += '<tr class="vr-pad" style="height:' + padTop + 'px"><td colspan="' + _vrCols.length + '" style="padding:0;border:none"></td></tr>';
+    for (var i = start; i < end; i++) html += rowHtml(_vrRows[i], _vrCols);
+    if (padBottom > 0) html += '<tr class="vr-pad" style="height:' + padBottom + 'px"><td colspan="' + _vrCols.length + '" style="padding:0;border:none"></td></tr>';
+    tb.innerHTML = html;
+    if (card) card.scrollTop = Math.max(0, (idx - VIRTUAL_BUFFER) * h);
+    return tb.querySelector('tr[data-id="' + _vrRows[idx].id + '"]');
+  }
+
+  // 滚动时重绘可视区（rAF 节流）
+  var _vrScrollPending = false;
+  function onTblScroll() {
+    if (!_vrRows.length || _vrRows.length <= VIRTUAL_THRESHOLD) return;
+    if (_vrScrollPending) return;
+    _vrScrollPending = true;
+    (window.requestAnimationFrame || function (f) { setTimeout(f, 16); })(function () {
+      _vrScrollPending = false;
+      paintVirtual(false);
+    });
   }
 
   function syncBar() {
@@ -2449,6 +2537,7 @@
         var add = more.filter(function (x) { return !have[x.id]; });
         if (!add.length) break;   // v1.0.228：没有新数据即停止，避免游标异常时空转
         items = items.concat(add);
+        invalidateCombinedVals();   // v1.0.241 items 变了，缓存失效
         before = more[more.length - 1].id;
         if (canAppendNow()) { try { appendRows(add); } catch (e0) { } }
         if (!r.hasMore) break;
@@ -2489,6 +2578,7 @@
   }
   // ---------- 数据 ----------
   async function load() {
+    invalidateCombinedVals();   // v1.0.241 数据变了，候选值缓存失效
     _loadGen++;
     var gen = _loadGen;
     try {
@@ -2505,6 +2595,7 @@
           hadCache = true;
           try {
             items = c.items;
+            invalidateCombinedVals();   // v1.0.241 items 变了，缓存失效
             render();
             _renderedInLoad = true;
             toast('已用上次数据秒开（' + c.items.length + ' 条），正在后台刷新最新数据…');
@@ -2517,6 +2608,7 @@
       if (!hadCache) {
         // 无缓存（首次打开）：首批立即显示，后台增量补齐（追加渲染）
         items = first;
+        invalidateCombinedVals();   // v1.0.241 items 变了，缓存失效
         if (selId != null && !items.some(function (x) { return String(x.id) === String(selId); })) selId = null;
         if (editId != null && !items.some(function (x) { return String(x.id) === String(editId); })) editId = null;
         if (!editMode) mods = {};
@@ -2532,6 +2624,7 @@
         var changed = !sameData(items, all);
         if (changed) {
           items = all;
+          invalidateCombinedVals();   // v1.0.241 items 变了，缓存失效
           if (selId != null && !items.some(function (x) { return String(x.id) === String(selId); })) selId = null;
           if (editId != null && !items.some(function (x) { return String(x.id) === String(editId); })) editId = null;
           if (!editMode) mods = {};
@@ -2867,6 +2960,21 @@
         t.focus();
         try { if (t.select) t.select(); } catch (e) { }
         return true;
+      }
+    }
+    // v1.0.241：虚拟滚动下，到渲染区边界时按数据顺序移动到下一/上一行
+    if (_vrRows.length > VIRTUAL_THRESHOLD && _vrRenderedFrom >= 0 && tr.dataset && tr.dataset.id) {
+      var _cid = String(tr.dataset.id);
+      var _idx = -1;
+      for (var _q = 0; _q < _vrRows.length; _q++) { if (String(_vrRows[_q].id) === _cid) { _idx = _q; break; } }
+      var _ni = _idx + dir;
+      if (_idx >= 0 && _ni >= 0 && _ni < _vrRows.length) {
+        var _tr2 = seekVirtualTo(_ni);
+        if (_tr2) {
+          var _td2 = _tr2.children[ci];
+          var _t2 = _td2 ? cellEditableIn(_td2) : null;
+          if (_t2) { _t2.focus(); try { if (_t2.select) _t2.select(); } catch (_e) { } return true; }
+        }
       }
     }
     return false;
@@ -3695,6 +3803,9 @@
       }
     });
     // 表格：勾选 / 选中 / 工序按钮 / 双击
+    // v1.0.241：表格滚动 → 虚拟滚动重绘可视区
+    if ($('tblCard')) $('tblCard').addEventListener('scroll', onTblScroll, { passive: true });
+
     $('tbody').addEventListener('click', function (e) {
       // v1.0.240：状态单元格点击 → 弹出轻量浮层选择（替代原生 select）
       var stc = e.target.closest('.stsel-static');
