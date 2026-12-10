@@ -1,0 +1,7 @@
+{
+  "name": "keepalive",
+  "version": "1.0.0",
+  "description": "Keep trackingTable cloud function warm to avoid cold start",
+  "main": "index.js",
+  "dependencies": {}
+}

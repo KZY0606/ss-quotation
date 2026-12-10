@@ -348,6 +348,8 @@ async function applyFields(id, fields, user) {
 
 exports.main = async (event) => {
   const evt = parseEvt(event);
+  // v1.0.243 性能优化：保活请求快速返回，不触发建表检查和鉴权（定时器每 5 分钟调用一次防冷启动）
+  if (evt && evt.action === 'keepalive') return { ok: true, warm: true, ts: Date.now() };
   try {
     await ensureSchemaOnce();
     const action = String((evt && evt.action) || 'list');
