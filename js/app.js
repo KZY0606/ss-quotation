@@ -609,7 +609,6 @@ const App = (() => {
       }
     });
     els.originRows201.appendChild(_4ft);
-    _wide.forEach(tb => els.originRows201.appendChild(tb));
     bindOrigin201Inputs();
     document.querySelectorAll('.o-lock[data-mat="201"]').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -619,6 +618,23 @@ const App = (() => {
       });
     });
 
+    // v1.0.215 梓烨（原「本地201(压延)」）：J1-J4 单值基价行（紧跟北港行后）
+    const bd = document.createElement('div');
+    bd.className = 'origin-row origin-row-fixed4';
+    bd.innerHTML = `
+      <span class="oname">梓烨</span>
+      ${BENDI201_J.map(j => `<div class="oj2"><label>${j.replace('201', '')}/2B</label><input type="number" data-bendi="${j}" class="origin-j2-input" value="${bendi201Prices[j] > 0 ? bendi201Prices[j] : ''}" step="10" placeholder="未填" ${bendi201Locked ? 'readonly' : ''}></div>`).join('')}
+      <button id="bendi201Lock" class="o-lock ${bendi201Locked ? 'locked' : ''}" title="${bendi201Locked ? '点击解锁' : '点击锁定整行'}">${bendi201Locked ? '🔒' : '🔓'}</button>
+      <span class="oderived" style="margin-left:auto;font-size:11px;color:var(--text-muted);flex:0 0 300px;min-width:300px;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">梓烨 201J1-J4 · 仅四尺 1219/1240 · 表面仅 2B</span>
+    `;
+    // v1.0.236：梓烨行先暂存，与北港一起挂在五尺之前
+    const _bdRowEl = bd;
+    bd.querySelectorAll('[data-bendi]').forEach(inp => {
+      inp.addEventListener('input', () => { const v = parseFloat(inp.value); bendi201Prices[inp.dataset.bendi] = (v > 0) ? v : 0; });
+      inp.addEventListener('blur', () => { saveBendi201(); });
+    });
+    const bdLock = bd.querySelector('#bendi201Lock');
+    if (bdLock) bdLock.addEventListener('click', () => { bendi201Locked = !bendi201Locked; saveBendi201(); renderOriginGrid201(); });
     // 北港基价行（v1.0.235：J1/2B、J3/2B、J4/2B、J5/2B 四列，四尺 1219/1240，表面仅 2B）
     const _bgDefs = [
       { k: 'J1', id: 'beigangJ1', get: function () { return beigangJ1Price; }, set: function (v) { beigangJ1Price = v; }, locked: function () { return beigangJ1Locked; }, toggle: function () { beigangJ1Locked = !beigangJ1Locked; } },
@@ -634,10 +650,11 @@ const App = (() => {
     }).join('') + '<button id="beigangLockAll" class="o-lock ' + (_bgDefs.every(function (d) { return d.locked(); }) ? 'locked' : '') + '" title="' + (_bgDefs.every(function (d) { return d.locked(); }) ? '点击解锁' : '点击锁定整行') + '">' + (_bgDefs.every(function (d) { return d.locked(); }) ? '🔒' : '🔓') + '</button>';
     const bgNote = document.createElement('span');
     bgNote.className = 'oderived';
-    bgNote.style.cssText = 'margin-left:auto;font-size:11px;color:var(--text-muted);';
+    bgNote.style.cssText = 'margin-left:auto;font-size:11px;color:var(--text-muted);flex:0 0 300px;min-width:300px;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;'
     bgNote.textContent = '北港 201J1/J3/J4/J5 · 仅四尺 1219/1240 · 表面仅 2B';
     bg.appendChild(bgNote);
-    els.originRows201.appendChild(bg);
+    // v1.0.236：北港行先暂存，最后按「梓烨 → 北港 → 五尺」顺序挂载
+    const _bgRowEl = bg;
     _bgDefs.forEach(function (d) {
       const inp = bg.querySelector('#' + d.id + 'Price');
       if (!inp) return;
@@ -650,6 +667,12 @@ const App = (() => {
       _bgDefs.forEach(function (d) { if (d.locked() !== now) d.toggle(); });
       saveBeigangAll(); renderOriginGrid201();
     });
+
+    // ===== v1.0.236 用户规则：四尺产地集中排列 ====
+    // 顺序：宏旺/宝嘉（上方两列）→ 梓烨（四尺 J1-J4）→ 北港（四尺 J1/J3/J4/J5）→ 宏旺五尺宽板
+    els.originRows201.appendChild(_bdRowEl);
+    els.originRows201.appendChild(_bgRowEl);
+    _wide.forEach(tb => els.originRows201.appendChild(tb));
   }
 
   function bindOrigin201Inputs() {
@@ -689,22 +712,6 @@ const App = (() => {
       });
     });
 
-    // v1.0.215 梓烨（原「本地201(压延)」）：J1-J4 单值基价行（紧跟北港行后）
-    const bd = document.createElement('div');
-    bd.className = 'origin-row origin-row-fixed4';
-    bd.innerHTML = `
-      <span class="oname">梓烨</span>
-      ${BENDI201_J.map(j => `<div class="oj2"><label>${j.replace('201', '')}/2B</label><input type="number" data-bendi="${j}" class="origin-j2-input" value="${bendi201Prices[j] > 0 ? bendi201Prices[j] : ''}" step="10" placeholder="未填" ${bendi201Locked ? 'readonly' : ''}></div>`).join('')}
-      <button id="bendi201Lock" class="o-lock ${bendi201Locked ? 'locked' : ''}" title="${bendi201Locked ? '点击解锁' : '点击锁定整行'}">${bendi201Locked ? '🔒' : '🔓'}</button>
-      <span class="oderived" style="margin-left:auto;font-size:11px;color:var(--text-muted);">梓烨 J1-J4 · 仅四尺 1219/1240 · 表面仅 2B · 厚度加价走专属表；随「📢 发布当前基价」同步全员</span>
-    `;
-    els.originRows201.appendChild(bd);
-    bd.querySelectorAll('[data-bendi]').forEach(inp => {
-      inp.addEventListener('input', () => { const v = parseFloat(inp.value); bendi201Prices[inp.dataset.bendi] = (v > 0) ? v : 0; });
-      inp.addEventListener('blur', () => { saveBendi201(); });
-    });
-    const bdLock = bd.querySelector('#bendi201Lock');
-    if (bdLock) bdLock.addEventListener('click', () => { bendi201Locked = !bendi201Locked; saveBendi201(); renderOriginGrid201(); });
   }
 
   function renderOriginGrid304() {
