@@ -1232,6 +1232,100 @@
     }
     ddMark();
   }
+
+  // ===== v1.0.240：状态选择浮层（替代每格 <select>，大幅降低 DOM 规模）=====
+  var stPickerEl = null;
+  function stPickerClose() {
+    if (stPickerEl && stPickerEl.parentNode) stPickerEl.parentNode.removeChild(stPickerEl);
+    stPickerEl = null;
+  }
+  function stPickerOpen(target) {
+    stPickerClose();
+    var k = target.getAttribute('data-k');
+    var id = target.getAttribute('data-id');
+    var col = (typeof cols !== 'undefined' ? cols : []).find(function (c) { return c.k === k; }) || {};
+    var it = items.find(function (x) { return String(x.id) === String(id); });
+    var cur = it ? String((mods[id] || {})[k] != null ? mods[id][k] : (it[k] || '')) : '';
+    var vals = combinedVals(k);
+    if (!vals.length) vals = col.enum || [];
+    var box = document.createElement('div');
+    box.className = 'stpicker';
+    box.innerHTML = '<div class="stpicker-hd">选择状态</div><div class="stpicker-list">' +
+      '<div class="stpicker-item' + (cur === '' ? ' on' : '') + '" data-v="">\u2014</div>' +
+      vals.map(function (v) {
+        return '<div class="stpicker-item' + (v === cur ? ' on' : '') + '" data-v="' + esc(v) + '">' + esc(v) + '</div>';
+      }).join('') + '</div>';
+    document.body.appendChild(box);
+    var r = target.getBoundingClientRect();
+    var bw = 200, bh = Math.min(window.innerHeight - 24, 380);
+    var left = Math.min(r.left + window.scrollX, window.scrollX + window.innerWidth - bw - 12);
+    var top = r.bottom + window.scrollY + 4;
+    if (top + bh > window.scrollY + window.innerHeight - 12) top = Math.max(window.scrollY + 8, r.top + window.scrollY - bh - 4);
+    box.style.left = left + 'px';
+    box.style.top = top + 'px';
+    box.style.width = bw + 'px';
+    box.style.maxHeight = bh + 'px';
+    stPickerEl = box;
+    // v1.0.240 修复：用 mousedown 选中，避免与外部关闭监听冲突
+    box.addEventListener('mousedown', function (ev) {
+      ev.stopPropagation();
+      var item = ev.target.closest ? ev.target.closest('.stpicker-item') : null;
+      if (!item) return;
+      ev.preventDefault();
+      var v = item.getAttribute('data-v');
+      document.removeEventListener('mousedown', stPickerOutside, true);
+      stPickerClose();
+      applyStPick(id, k, v, target);
+    });
+    setTimeout(function () {   // v1.0.240：延迟注册，避免与选中冲突
+      document.addEventListener('mousedown', stPickerOutside, true);
+      }, 120);
+  }
+  function stPickerOutside(ev) {
+    if (stPickerEl && !stPickerEl.contains(ev.target)) {
+      stPickerClose();
+      document.removeEventListener('mousedown', stPickerOutside, true);
+    }
+  }
+  // 把选中的值写回：编辑模式写 mods；非编辑模式直接走字段更新
+  function applyStPick(id, k, v, target) {
+    if (editMode) {
+      var it = items.find(function (x) { return String(x.id) === String(id); });
+      var orig = String(it ? val(it, k) : '').trim();
+      mods[id] = mods[id] || {};
+      if (String(v) === orig) delete mods[id][k]; else mods[id][k] = v;
+      if (!Object.keys(mods[id]).length) delete mods[id];
+      var dirty = !!(mods[id] && mods[id][k] != null);
+      if (target && target.classList) {
+        target.textContent = v ? v : '\u2014';
+        if (dirty) target.classList.add('dirty'); else target.classList.remove('dirty');
+        if (k === 'pur_status') {
+          target.classList.remove('bought', 'todo');
+          if (v === '已买') target.classList.add('bought'); else if (v) target.classList.add('todo');
+        }
+      }
+      syncBar();
+    } else {
+      // v1.0.240：先本地更新单元格，再异步提交后端；成功不重载整表（避免闪烁与卡顿）
+      if (target && target.classList) {
+        target.textContent = v ? v : '\u2014';
+      }
+      (async function () {
+        try {
+          await api({ action: 'setfield', id: parseInt(id, 10), field: k, value: v });
+          var it2 = items.find(function (x) { return String(x.id) === String(id); });
+          if (it2) it2[k] = v;
+          toast(fieldLabel(k) + '已更新为「' + (v || '—') + '」');
+        } catch (err) {
+          toast(err.message, false);
+          if (target && target.classList) {
+            var it3 = items.find(function (x) { return String(x.id) === String(id); });
+            target.textContent = it3 && it3[k] ? String(it3[k]) : '\u2014';
+          }
+        }
+      })();
+    }
+  }
   function ddApply(v) {
     if (!ddTarget) return;
     ddTarget.value = v;
@@ -1910,19 +2004,20 @@
     cwApply(); hsbSoon();
   }
 
+  // v1.0.240 性能优化：状态列不再为每个单元格渲染 <select>+全部<option>（500 行×20 列时可产生 5 万个 option，
+  // 导致编辑模式下滚动严重卡顿）。改为轻量文本 + 点击后弹出浮层列表选择。
   function stSelect(it, c, inline) {
     var m = inline ? (mods[it.id] || {}) : {};
     var dirty = m[c.k] != null;
     var cur = dirty ? String(m[c.k]) : String(it[c.k] || '');
     var lg = stLast(it, c.k);
-    var svals = combinedVals(c.k);
-    if (!svals.length) svals = c.enum || [];
-    var opts = ['<option value="">\u2014</option>'].concat(svals.map(function (v) {
-      return '<option value="' + esc(v) + '"' + (v === cur ? ' selected' : '') + '>' + esc(v) + '</option>';
-    })).join('');
-    var attr = inline ? ('data-k="' + c.k + '"') : ('data-act="setf" data-f="' + c.k + '" data-id="' + it.id + '"');
+    var cls = (c.k === 'inv_status' ? 'inv' : (c.k === 'pur_status' ? ('pur ' + (cur === '已买' ? 'bought' : (cur ? 'todo' : ''))) : 'ord'));
+    var attr = inline
+      ? ('data-act="stpick" data-k="' + c.k + '" data-id="' + it.id + '"')
+      : ('data-act="setf" data-f="' + c.k + '" data-id="' + it.id + '"');
+    var shown = cur ? esc(cur) : '\u2014';
     return '<div class="st-cell">' +
-      '<select class="stsel ' + (c.k === 'inv_status' ? 'inv' : (c.k === 'pur_status' ? ('pur ' + (cur === '已买' ? 'bought' : (cur ? 'todo' : ''))) : 'ord')) + (dirty ? ' dirty' : '') + '" ' + attr + '>' + opts + '</select>' +
+      '<span class="stsel-static ' + cls + (dirty ? ' dirty' : '') + '" ' + attr + ' tabindex="0" title="点击选择">' + shown + '</span>' +
       (lg ? '<div class="st-log" title="' + esc(stTitle(it, c.k)) + '">' + esc(lg) + '</div>' : '') +
       '</div>';
   }
@@ -3601,6 +3696,15 @@
     });
     // 表格：勾选 / 选中 / 工序按钮 / 双击
     $('tbody').addEventListener('click', function (e) {
+      // v1.0.240：状态单元格点击 → 弹出轻量浮层选择（替代原生 select）
+      var stc = e.target.closest('.stsel-static');
+      if (stc) {
+        e.preventDefault(); e.stopPropagation();
+        var trSt = e.target.closest('tr');
+        if (trSt && trSt.dataset.id && !editMode) selId = parseInt(trSt.dataset.id, 10);
+        stPickerOpen(stc);
+        return;
+      }
       var db = e.target.closest('.ddbtn');
       if (db) { e.preventDefault(); e.stopPropagation(); openDD(db); return; }
       var ck = e.target.closest('.rowck');
@@ -3646,14 +3750,16 @@
       startRowEdit();
     });
     $('tbody').addEventListener('change', async function (e) {
+      // v1.0.240：状态列已改为轻量文本 + 浮层选择，不再产生 select.stsel；
+      // 此处仅保留兼容旧 DOM 的兜底逻辑（历史页面缓存里可能还有 select）
       if (editMode && e.target.closest && e.target.closest('select.stsel[data-k]')) { onCellEdit(e); return; }
       var sel = e.target.closest('select[data-act="setf"]');
       if (!sel) return;
       try {
         await api({ action: 'setfield', id: parseInt(sel.dataset.id, 10), field: sel.dataset.f, value: sel.value });
         toast(fieldLabel(sel.dataset.f) + '已更新为「' + (sel.value || '—') + '」');
-        await load();
-      } catch (err) { toast(err.message, false); await load(); }
+      } catch (err) { toast(err.message, false); }
+      await load();
     });
     $('tbody').addEventListener('keydown', function (e) {
       var t = e.target;
