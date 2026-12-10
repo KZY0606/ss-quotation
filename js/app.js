@@ -47,6 +47,11 @@ const App = (() => {
   let beigangJ1Locked = false;
   let beigangJ5Price = 0;
   let beigangJ5Locked = false;
+  // v1.0.235（用户规则）：北港新增 J3 / J4 基价（四尺 1219/1240，表面仅 2B）
+  let beigangJ3Price = 0;
+  let beigangJ3Locked = false;
+  let beigangJ4Price = 0;
+  let beigangJ4Locked = false;
   // v1.0.215 梓烨（原「本地201(压延)」）：J1-J4 单值基价（不分宽度档）
   const BENDI201_J = ['201J1', '201J2', '201J3', '201J4'];
   let bendi201Prices = { '201J1': 0, '201J2': 0, '201J3': 0, '201J4': 0 };
@@ -223,8 +228,12 @@ const App = (() => {
         return (beigangJ5Price > 0) ? beigangJ5Price : null;
       }
       // 2026-09-05 用户规则：北港产地供 201J1，单独一行填基价、不分宽度；宏旺等其他产地仍走宽度矩阵
-      if (material === '201J1' && origin === '北港') {
-        return (beigangJ1Price > 0) ? beigangJ1Price : null;
+      // 2026-09-05 用户规则：北港产地供 201J1，单独一行填基价、不分宽度；宏旺等其他产地仍走宽度矩阵
+      // v1.0.235：北港扩展为 J1 / J3 / J4（表面均仅 2B），各占一行、不分宽度
+      if (origin === '北港' && (material === '201J1' || material === '201J3' || material === '201J4')) {
+        const _bgMap = { '201J1': beigangJ1Price, '201J3': beigangJ3Price, '201J4': beigangJ4Price };
+        const _bgv = _bgMap[material];
+        return (_bgv > 0) ? _bgv : null;
       }
       // v1.0.215 梓烨（原「本地201(压延)」）：J1-J4 单值基价，不分宽度档；旧名/'压延' 简称归一
       if (origin === '梓烨' || origin === '梓烨201' || origin === '本地201(压延)' || origin === '本地201' || origin === '本地' || origin === '压延') {
@@ -610,46 +619,37 @@ const App = (() => {
       });
     });
 
-    // 北港 J5 行：与宏旺 201 矩阵同一面板，外观与其他产地行一致
+    // 北港基价行（v1.0.235：J1/2B、J3/2B、J4/2B、J5/2B 四列，四尺 1219/1240，表面仅 2B）
+    const _bgDefs = [
+      { k: 'J1', id: 'beigangJ1', get: function () { return beigangJ1Price; }, set: function (v) { beigangJ1Price = v; }, locked: function () { return beigangJ1Locked; }, toggle: function () { beigangJ1Locked = !beigangJ1Locked; } },
+      { k: 'J3', id: 'beigangJ3', get: function () { return beigangJ3Price; }, set: function (v) { beigangJ3Price = v; }, locked: function () { return beigangJ3Locked; }, toggle: function () { beigangJ3Locked = !beigangJ3Locked; } },
+      { k: 'J4', id: 'beigangJ4', get: function () { return beigangJ4Price; }, set: function (v) { beigangJ4Price = v; }, locked: function () { return beigangJ4Locked; }, toggle: function () { beigangJ4Locked = !beigangJ4Locked; } },
+      { k: 'J5', id: 'beigangJ5', get: function () { return beigangJ5Price; }, set: function (v) { beigangJ5Price = v; }, locked: function () { return beigangJ5Locked; }, toggle: function () { beigangJ5Locked = !beigangJ5Locked; } }
+    ];
     const bg = document.createElement('div');
-    bg.className = 'origin-row';
-    bg.innerHTML = `
-      <span class="oname">北港</span>
-      <div class="oj2"><label>J1</label><input type="number" id="beigangJ1Price" class="origin-j2-input" value="${beigangJ1Price > 0 ? beigangJ1Price : ''}" step="10" placeholder="未填" ${beigangJ1Locked ? 'readonly' : ''}></div>
-      <button id="beigangJ1Lock" class="o-lock ${beigangJ1Locked ? 'locked' : ''}" title="${beigangJ1Locked ? '点击解锁' : '点击锁定'}">${beigangJ1Locked ? '🔒' : '🔓'}</button>
-      <div class="oj2"><label>J5</label><input type="number" id="beigangJ5Price" class="origin-j2-input" value="${beigangJ5Price > 0 ? beigangJ5Price : ''}" step="10" placeholder="未填" ${beigangJ5Locked ? 'readonly' : ''}></div>
-      <button id="beigangJ5Lock" class="o-lock ${beigangJ5Locked ? 'locked' : ''}" title="${beigangJ5Locked ? '点击解锁' : '点击锁定'}">${beigangJ5Locked ? '🔒' : '🔓'}</button>
-      <span class="oderived" style="margin-left:auto;font-size:11px;color:var(--text-muted);">北港供 201J1/J5，不分宽度</span>
-    `;
+    bg.className = 'origin-row origin-row-fixed4';
+    bg.innerHTML = '<span class="oname">北港</span>' + _bgDefs.map(function (d) {
+      const lk = d.locked();
+      return '<div class="oj2"><label>' + d.k + '/2B</label><input type="number" id="' + d.id + 'Price" class="origin-j2-input" value="' + (d.get() > 0 ? d.get() : '') + '" step="10" placeholder="未填"' + (lk ? ' readonly' : '') + '></div>';
+    }).join('') + '<button id="beigangLockAll" class="o-lock ' + (_bgDefs.every(function (d) { return d.locked(); }) ? 'locked' : '') + '" title="' + (_bgDefs.every(function (d) { return d.locked(); }) ? '点击解锁' : '点击锁定整行') + '">' + (_bgDefs.every(function (d) { return d.locked(); }) ? '🔒' : '🔓') + '</button>';
+    const bgNote = document.createElement('span');
+    bgNote.className = 'oderived';
+    bgNote.style.cssText = 'margin-left:auto;font-size:11px;color:var(--text-muted);';
+    bgNote.textContent = '北港 201J1/J3/J4/J5 · 仅四尺 1219/1240 · 表面仅 2B';
+    bg.appendChild(bgNote);
     els.originRows201.appendChild(bg);
-    const j1Inp = bg.querySelector('#beigangJ1Price');
-    const j1Lock = bg.querySelector('#beigangJ1Lock');
-    if (j1Inp) {
-      j1Inp.addEventListener('input', () => { beigangJ1Price = parseFloat(j1Inp.value) || 0; });
-      j1Inp.addEventListener('blur', () => { beigangJ1Price = parseFloat(j1Inp.value) || 0; saveBeigangJ1(); });
-    }
-    if (j1Lock) {
-      j1Lock.addEventListener('click', () => { beigangJ1Locked = !beigangJ1Locked; saveBeigangJ1(); renderOriginGrid201(); });
-    }
-    const bgInp = bg.querySelector('#beigangJ5Price');
-    const bgLock = bg.querySelector('#beigangJ5Lock');
-    if (bgInp) {
-      bgInp.addEventListener('input', () => {
-        beigangJ5Price = parseFloat(bgInp.value) || 0;
-      });
-      bgInp.addEventListener('blur', () => {
-        beigangJ5Price = parseFloat(bgInp.value) || 0;
-        saveBeigangJ5();
-      });
-    }
-    if (bgLock) {
-      bgLock.addEventListener('click', () => {
-        beigangJ5Locked = !beigangJ5Locked;
-        saveBeigangJ5();
-        renderOriginGrid201();
-      });
-    }
-
+    _bgDefs.forEach(function (d) {
+      const inp = bg.querySelector('#' + d.id + 'Price');
+      if (!inp) return;
+      inp.addEventListener('input', function () { d.set(parseFloat(inp.value) || 0); });
+      inp.addEventListener('blur', function () { d.set(parseFloat(inp.value) || 0); saveBeigangAll(); });
+    });
+    const bgLockAll = bg.querySelector('#beigangLockAll');
+    if (bgLockAll) bgLockAll.addEventListener('click', function () {
+      const now = !_bgDefs.every(function (d) { return d.locked(); });
+      _bgDefs.forEach(function (d) { if (d.locked() !== now) d.toggle(); });
+      saveBeigangAll(); renderOriginGrid201();
+    });
   }
 
   function bindOrigin201Inputs() {
@@ -691,12 +691,12 @@ const App = (() => {
 
     // v1.0.215 梓烨（原「本地201(压延)」）：J1-J4 单值基价行（紧跟北港行后）
     const bd = document.createElement('div');
-    bd.className = 'origin-row';
+    bd.className = 'origin-row origin-row-fixed4';
     bd.innerHTML = `
       <span class="oname">梓烨</span>
-      ${BENDI201_J.map(j => `<div class="oj2"><label>${j.replace('201', '')}</label><input type="number" data-bendi="${j}" class="origin-j2-input" value="${bendi201Prices[j] > 0 ? bendi201Prices[j] : ''}" step="10" placeholder="未填" ${bendi201Locked ? 'readonly' : ''}></div>`).join('')}
+      ${BENDI201_J.map(j => `<div class="oj2"><label>${j.replace('201', '')}/2B</label><input type="number" data-bendi="${j}" class="origin-j2-input" value="${bendi201Prices[j] > 0 ? bendi201Prices[j] : ''}" step="10" placeholder="未填" ${bendi201Locked ? 'readonly' : ''}></div>`).join('')}
       <button id="bendi201Lock" class="o-lock ${bendi201Locked ? 'locked' : ''}" title="${bendi201Locked ? '点击解锁' : '点击锁定整行'}">${bendi201Locked ? '🔒' : '🔓'}</button>
-      <span class="oderived" style="margin-left:auto;font-size:11px;color:var(--text-muted);">梓烨 J1-J4，仅 1219/1240 宽度；厚度加价走专属表；随「📢 发布当前基价」同步全员</span>
+      <span class="oderived" style="margin-left:auto;font-size:11px;color:var(--text-muted);">梓烨 J1-J4 · 仅四尺 1219/1240 · 表面仅 2B · 厚度加价走专属表；随「📢 发布当前基价」同步全员</span>
     `;
     els.originRows201.appendChild(bd);
     bd.querySelectorAll('[data-bendi]').forEach(inp => {
@@ -867,6 +867,13 @@ const App = (() => {
     try { localStorage.setItem('kk_beigang_j5', JSON.stringify({ price: beigangJ5Price, locked: beigangJ5Locked })); } catch (e) { /* ignore */ }
   }
 
+  // v1.0.235：北港四行（J1/J3/J4/J5，表面仅 2B）统一存取
+  function saveBeigangAll() {
+    saveBeigangJ1(); saveBeigangJ5();
+    try { localStorage.setItem('kk_beigang_j3', JSON.stringify({ price: beigangJ3Price, locked: beigangJ3Locked })); } catch (e) { /* ignore */ }
+    try { localStorage.setItem('kk_beigang_j4', JSON.stringify({ price: beigangJ4Price, locked: beigangJ4Locked })); } catch (e) { /* ignore */ }
+  }
+
   // v1.0.215 梓烨（原「本地201(压延)」）
   function saveBendi201() {
     try { localStorage.setItem('kk_bendi201', JSON.stringify({ prices: bendi201Prices, locked: bendi201Locked })); } catch (e) { /* ignore */ }
@@ -931,6 +938,17 @@ const App = (() => {
         }
       }
     } catch (e) { /* ignore */ }
+    // v1.0.235：北港 J3 / J4 基价恢复
+    ['j3', 'j4'].forEach(function (jk) {
+      try {
+        const raw = localStorage.getItem('kk_beigang_' + jk);
+        if (!raw) return;
+        const d = JSON.parse(raw);
+        if (!d || typeof d.price !== 'number') return;
+        if (jk === 'j3') { beigangJ3Price = d.price; beigangJ3Locked = !!d.locked; }
+        else { beigangJ4Price = d.price; beigangJ4Locked = !!d.locked; }
+      } catch (e) { /* ignore */ }
+    });
     try {
       try {
       const raw304ff = localStorage.getItem('kk_locked_prices_304_ff');
@@ -981,6 +999,8 @@ const App = (() => {
       fiveFootPrices400: fiveFootPrices400,
       beigangJ1Price: beigangJ1Price,
       beigangJ5Price: beigangJ5Price,
+  beigangJ3Price: beigangJ3Price,   // v1.0.235 北港 J3/2B
+  beigangJ4Price: beigangJ4Price,   // v1.0.235 北港 J4/2B
       prices400: prices400,
       bendi201Prices: bendi201Prices,   // v1.0.190 梓烨（原「本地201(压延)」）J1-J4 单价基价
       hot201Prices: hot201Prices        // v1.0.190 热轧 201 基价（产地-Jx-4/-5/-N）
@@ -1003,11 +1023,13 @@ const App = (() => {
     cnt(bendi201Prices); cnt(hot201Prices);
     if (beigangJ1Price > 0) n++;
     if (beigangJ5Price > 0) n++;
+    if (beigangJ3Price > 0) n++;
+    if (beigangJ4Price > 0) n++;
     return n;
   }
   function clearLocalLocked() {
     try {
-      ['kk_locked_prices','kk_locked_prices_304','kk_locked_prices_316L','kk_locked_prices_304_ff','kk_locked_prices_316L_ff','kk_beigang_j1','kk_beigang_j5','kk_prices_400','kk_prices_400_ff']
+      ['kk_locked_prices','kk_locked_prices_304','kk_locked_prices_316L','kk_locked_prices_304_ff','kk_locked_prices_316L_ff','kk_beigang_j1','kk_beigang_j5','kk_beigang_j3','kk_beigang_j4','kk_prices_400','kk_prices_400_ff']
         .forEach(k => localStorage.removeItem(k));
       // v1.0.190 云端价优先：梓烨（原「本地201(压延)」）与热轧面板解锁（价格已由 applyBasePrices 写入）
       bendi201Locked = false; saveBendi201();
@@ -1045,6 +1067,9 @@ const App = (() => {
     if (p.prices400 && typeof p.prices400 === 'object') { for (const [k, v] of Object.entries(p.prices400)) { prices400[k] = v; lockedPrices400[k] = false; changed = true; } }
     if (typeof p.beigangJ1Price === 'number') { beigangJ1Price = p.beigangJ1Price; beigangJ1Locked = false; changed = true; }
     if (typeof p.beigangJ5Price === 'number') { beigangJ5Price = p.beigangJ5Price; beigangJ5Locked = false; changed = true; }
+    // v1.0.235：北港 J3 / J4 基价由云端下发
+    if (typeof p.beigangJ3Price === 'number') { beigangJ3Price = p.beigangJ3Price; beigangJ3Locked = false; changed = true; }
+    if (typeof p.beigangJ4Price === 'number') { beigangJ4Price = p.beigangJ4Price; beigangJ4Locked = false; changed = true; }
     // v1.0.190 梓烨（原「本地201(压延)」）基价（J1-J4 单价）
     if (p.bendi201Prices && typeof p.bendi201Prices === 'object') {
       let bdChanged = false;
@@ -2699,6 +2724,10 @@ const App = (() => {
     if (j1Inp) beigangJ1Price = parseFloat(j1Inp.value) || 0;
     const j5Inp = dom('beigangJ5Price');
     if (j5Inp) beigangJ5Price = parseFloat(j5Inp.value) || 0;
+  const j3Inp = dom('beigangJ3Price');
+  if (j3Inp) beigangJ3Price = parseFloat(j3Inp.value) || 0;
+  const j4Inp = dom('beigangJ4Price');
+  if (j4Inp) beigangJ4Price = parseFloat(j4Inp.value) || 0;
     // Inject user price overrides
     PricingEngine.setUserOverrides(priceOverrides);
     // Update base prices（模式B：能算的算，算不出的逐行标详细原因，不再整体中止）

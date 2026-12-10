@@ -2117,5 +2117,28 @@ test('v1.0.230 解析「宝嘉 201J2/2BA」', () => {
   eq(p.material, '201J2', '材质');
   eq(p.surface, '2BA', '表面');
 });
+
+// === v1.0.235（用户规则）：北港新增 J3 / J4；北港与梓烨表面均仅 2B ===
+test('v1.0.235 解析「北港 201J3/2B」「北港 201J4/2B」', () => {
+  const p3 = PricingEngine.parseFreeText('北港 201J3/2B 1.00*1240*C');
+  eq(p3.origin, '北港', 'J3 产地');
+  eq(p3.material, '201J3', 'J3 材质');
+  eq(p3.surface, '2B', 'J3 表面');
+  const p4 = PricingEngine.parseFreeText('北港 201J4/2B 1.00*1240*C');
+  eq(p4.material, '201J4', 'J4 材质');
+  eq(p4.surface, '2B', 'J4 表面');
+});
+test('v1.0.235 北港 J3/J4 四尺可算（基价外部传入）', () => {
+  ['201J3', '201J4'].forEach(function (m) {
+    const r = PricingEngine.calculate({ material: m, surface: '2B', thickness: '1.00', width: '1240', length: 'C', origin: '北港', basePrice: 8800 });
+    if (!r.success) throw new Error(m + ': ' + (r.errors || []).join(';'));
+  });
+});
+test('v1.0.235 梓烨 J1-J4 表面 2B 均走 1219/1240 四尺', () => {
+  ['201J1', '201J2', '201J3', '201J4'].forEach(function (m) {
+    const r = PricingEngine.calculate({ material: m, surface: '2B', thickness: '1.00', width: '1240', length: 'C', origin: '梓烨', basePrice: 8600 });
+    if (!r.success) throw new Error(m + ': ' + (r.errors || []).join(';'));
+  });
+});
 console.log(`\n========== ${pass} passed, ${fail} failed ==========`);
 process.exit(fail > 0 ? 1 : 0);

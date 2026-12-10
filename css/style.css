@@ -861,6 +861,13 @@ tr.main-row:hover .delete-btn { opacity:1; }
 .origin-4ft-col .origin201-input { padding: 2px 6px; font-size: 12px; }
 /* 五尺版块与上方留出明显间隔，表示它是另一个宽度体系 */
 #originRows201 > .thick-block-1500 { margin-top: 12px; }
+/* v1.0.235：北港 / 梓烨 四尺单基价，四格等分（用 > 限定直属于行，避免误伤宏旺/宝嘉表格内 .oj2） */
+.origin-row-fixed4 { gap: 6px; }
+.origin-row-fixed4 > .oj2 { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 4px; }
+.origin-row-fixed4 > .oj2 > label { flex: 0 0 52px; min-width: 52px; text-align: left; white-space: nowrap; font-size: 12px; }
+.origin-row-fixed4 > .oj2 > input { flex: 1 1 auto; width: auto; min-width: 0; padding: 2px 6px; font-size: 12px; }
+.origin-row-fixed4 > .oderived { flex: 0 0 auto; white-space: nowrap; }
+.origin-row-fixed4 > .o-lock { flex: 0 0 auto; }
 /* ===== 201 基价宽度档矩阵 ===== */
 .origin-block-201 {
   border: 1.5px solid var(--border);
