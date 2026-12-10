@@ -32,6 +32,12 @@ fs.mkdirSync(distDir, { recursive: true });
 fs.copyFileSync(path.join(webDir, 'index_real.html'), path.join(distDir, 'index.html'));
 ['login.html', 'admin.html', 'tracking.html'].forEach(f => fs.copyFileSync(path.join(webDir, f), path.join(distDir, f)));
 fs.copyFileSync(path.join(webDir, 'rate.json'), path.join(distDir, 'rate.json')); // 汇率兜底文件
+
+// v1.0.233：根目录的静态文件（favicon 等）一并复制，之前写死清单漏掉了它们
+['favicon.svg', 'favicon.ico', 'favicon-32.png', 'favicon-16.png', 'rate.json', 'manifest.json'].forEach(function (f) {
+  const src = path.join(webDir, f);
+  if (fs.existsSync(src)) fs.copyFileSync(src, path.join(distDir, f));
+});
 ['css', 'js'].forEach(d => copyDir(path.join(webDir, d), path.join(distDir, d), d));
 
 const files = [];
