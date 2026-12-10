@@ -24,7 +24,8 @@ const App = (() => {
   let originPrices = {};
   let originOrder = [...ORIGIN_PRESETS];
   let lockedOrigins = {};
-  const ORIGINS_201 = ['宏旺'];
+  // v1.0.230：新增产地「宝嘉」——只有四尺（1219/1240、1250/1280 两档），J1-J4 × 2B/2BB/BA/2BA 共 12 种基价
+  const ORIGINS_201 = ['宏旺', '宝嘉'];
   // 304 产地顺序（2026-08-20 用户指定）：德龙、宏旺、上克、甬金、张浦、太钢
   const ORIGINS_304 = ['德龙', '宏旺', '上克', '甬金', '张浦', '太钢'];
   // 各产地 J2 基价 (304)
@@ -55,9 +56,25 @@ const App = (() => {
   // v1.0.229（2026-12-10 用户规则）：201 基价行 J1/2B~J4/2B（原 J1~J4）；另增 J1/2BB~J4/2BB（2BB 价另填）
   const J2B_KEYS = ['201J1', '201J2', '201J3', '201J4'];
   const J2BB_KEYS = ['201J1/2BB', '201J2/2BB', '201J3/2BB', '201J4/2BB'];
+  // v1.0.230（宝嘉）：BA / 2BA 表面也按 J 系列分别定价
+  const JBA_KEYS = ['201J1/BA', '201J2/BA', '201J3/BA', '201J4/BA'];
+  const J2BA_KEYS = ['201J1/2BA', '201J2/2BA', '201J3/2BA', '201J4/2BA'];
+  // 单个产地要展示哪些基价行（宝嘉 = 2B/2BB/BA/2BA 四组 × 4 = 12 行）
+  function originRowKeys(origin) {
+    if (origin === '宝嘉') return J2B_KEYS.concat(J2BB_KEYS, JBA_KEYS, J2BA_KEYS);
+    return J2B_KEYS.concat(J2BB_KEYS);
+  }
+  // v1.0.230：宝嘉只有四尺（1219/1240）；其余产地维持两档（1219/1240 + 1250/1280）
+  function originWidthBands(origin) {
+    return origin === '宝嘉' ? [{ band: 2, label: '1219/1240' }]
+      : [{ band: 2, label: '1219/1240' }, { band: 3, label: '1250/1280' }];
+  }
+  function keyLabel(mat) {
+    return mat.replace('201', '').replace(/^(J[1-4])$/, '$1/2B');
+  }
   function emptyBandPrices() {
     const o = {};
-    J2B_KEYS.concat(J2BB_KEYS).forEach(k => { o[k] = 0; });
+    J2B_KEYS.concat(J2BB_KEYS, JBA_KEYS, J2BA_KEYS).forEach(k => { o[k] = 0; });
     return o;
   }
   // 1500/1530 宽板：按厚度分档的空结构（J4 暂不支持）
@@ -540,16 +557,15 @@ const App = (() => {
       let html = `
         <div class="origin-row origin-head201">
           <span class="oname201">${origin}</span>
-          <span class="oband201">1219/1240</span>
-          <span class="oband201">1250/1280</span>
+          ${originWidthBands(origin).map(function (b) { return '<span class="oband201">' + b.label + '</span>'; }).join('')}
           <button class="o-lock ${locked ? 'locked' : ''}" data-origin="${origin}" data-mat="201" title="${locked ? '点击解锁' : '点击锁定'}">${locked ? '🔒' : '🔓'}</button>
         </div>`;
-      J2B_KEYS.concat(J2BB_KEYS).forEach(mat => {
-        const _lab = mat.replace('201', '').replace(/^(J[1-4])$/, '$1/2B');
+      originRowKeys(origin).forEach(mat => {
+        const _lab = keyLabel(mat);
         html += `
         <div class="origin-row origin-row-201">
           <span class="omat201">${_lab}</span>
-          ${[2,3].map(b => `<input type="number" class="origin201-input" data-origin="${origin}" data-band="${b}" data-mat="${mat}" value="${(prices['b'+b] || {})[mat] > 0 ? prices['b'+b][mat] : ''}" step="10" placeholder="未填" ${locked ? 'readonly' : ''}>`).join('')}
+          ${originWidthBands(origin).map(function (o) { return o.band; }).map(b => `<input type="number" class="origin201-input" data-origin="${origin}" data-band="${b}" data-mat="${mat}" value="${(prices['b'+b] || {})[mat] > 0 ? prices['b'+b][mat] : ''}" step="10" placeholder="未填" ${locked ? 'readonly' : ''}>`).join('')}
         </div>`;
       });
       div.innerHTML = html;

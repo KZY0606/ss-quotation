@@ -1838,7 +1838,7 @@ test('v1.0.223 梓烨8K 别名与中文写法', () => {
   });
 test('v1.0.221 产地名收正：梓烨（不带 201），保留历史写法兼容', () => {
   // 白名单里的产地名已不带 201
-  eq(JSON.stringify(PricingEngine.ORIGIN_MATERIAL_ALLOW['201']), '["宏旺","梓烨","北港"]', '201 白名单产地名');
+  eq(JSON.stringify(PricingEngine.ORIGIN_MATERIAL_ALLOW['201']), '["宏旺","梓烨","北港","宝嘉"]', '201 白名单产地名');
   // 加价表 key 同步改为梓烨
   eq(Object.keys(PricingEngine.ORIGIN_THICKNESS_SURCHARGE_201).join(','), '梓烨', '201 专属表 key = 梓烨');
   // 专属档位数值一分未动
@@ -1875,7 +1875,7 @@ test('v1.0.221 产地名收正：梓烨（不带 201），保留历史写法兼�
   eq(String((PricingEngine.calculate({ material: '304', origin: '梓烨', surface: '2B', thickness: '0.50', width: '1240', length: 'C', basePrice: 14300 }).errors || []).join('')).indexOf('【产地校验】') >= 0, true, '304 + 梓烨 报错');
 });
 test('v1.0.220 冷轧产地白名单（2026-09-12 用户规则）', () => {
-  eq(JSON.stringify(PricingEngine.ORIGIN_MATERIAL_ALLOW), '{"201":["宏旺","梓烨","北港"],"304":["德龙","宏旺","上克","甬金","张浦","太钢"],"316":["甬金","张浦","太钢"],"410":["甬金","上克","宏旺","瑞钢"],"430":["甬金","上克","宏旺","瑞钢","硕阳"]}', '白名单内容');
+  eq(JSON.stringify(PricingEngine.ORIGIN_MATERIAL_ALLOW), '{"201":["宏旺","梓烨","北港","宝嘉"],"304":["德龙","宏旺","上克","甬金","张浦","太钢"],"316":["甬金","张浦","太钢"],"410":["甬金","上克","宏旺","瑞钢"],"430":["甬金","上克","宏旺","瑞钢","硕阳"]}', '白名单内容');
   const cal = (m, o, extra) => PricingEngine.calculate(Object.assign({ material: m, surface: '2B', thickness: '0.50', width: '1240', length: 'C', basePrice: 10000, origin: o }, extra || {}));
   const isRej = r => r && r.success === false;
   // 201 仅 3 个产地
@@ -2089,6 +2089,33 @@ test('v1.0.229 201 的 1250 宽度仍按原规则拦截', () => {
 test('v1.0.229 201J4/2BB 四尺可计算（2BB 用独立基价）', () => {
   const r = PricingEngine.calculate({ material: '201J4', surface: '2BB', thickness: '1.00', width: '1240', length: 'C', origin: '宏旺', basePrice: 12000 });
   eq(r.success, true, 'J4/2BB 四尺应可算: ' + (r.errors || []).join(';'));
+});
+
+// === v1.0.230（2026-12-10 用户规则）：新增 201 产地「宝嘉」——只有四尺，J1-J4 × 2B/2BB/BA/2BA 共 12 种 ===
+test('v1.0.230 宝嘉：2B/2BB/BA/2BA × J1-J4 四尺均可算', () => {
+  ['2B', '2BB', 'BA', '2BA'].forEach(function (sf) {
+    ['201J1', '201J2', '201J3', '201J4'].forEach(function (m) {
+      const r = PricingEngine.calculate({ material: m, surface: sf, thickness: '1.00', width: '1240', length: 'C', origin: '宝嘉', basePrice: 9000 });
+      if (!r.success) throw new Error(m + '/' + sf + ': ' + (r.errors || []).join(';'));
+    });
+  });
+});
+test('v1.0.230 宝嘉：只有四尺，1250 与 1500 都拦截', () => {
+  const r1250 = PricingEngine.calculate({ material: '201J1', surface: '2B', thickness: '1.00', width: '1250', length: 'C', origin: '宝嘉', basePrice: 9000 });
+  if (r1250.success) throw new Error('宝嘉 1250 应拦截');
+  const r1500 = PricingEngine.calculate({ material: '201J1', surface: '2B', thickness: '1.00', width: '1500', length: 'C', origin: '宝嘉', basePrice: 9000 });
+  if (r1500.success) throw new Error('宝嘉 1500 应拦截');
+});
+test('v1.0.230 宝嘉：2BB/BA/2BA 表面加工费均为 0', () => {
+  ['2B', '2BB', 'BA', '2BA'].forEach(function (sf) {
+    eq(PricingEngine.getSurfaceFee(sf, 1.0, 1240, '201'), 0, '宝嘉 ' + sf);
+  });
+});
+test('v1.0.230 解析「宝嘉 201J2/2BA」', () => {
+  const p = PricingEngine.parseFreeText('宝嘉 201J2/2BA 1.00*1240*C');
+  eq(p.origin, '宝嘉', '产地');
+  eq(p.material, '201J2', '材质');
+  eq(p.surface, '2BA', '表面');
 });
 console.log(`\n========== ${pass} passed, ${fail} failed ==========`);
 process.exit(fail > 0 ? 1 : 0);
