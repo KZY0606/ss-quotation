@@ -62,6 +62,7 @@ const App = (() => {
   // 单个产地要展示哪些基价行（宝嘉 = 2B/2BB/BA/2BA 四组 × 4 = 12 行）
   function originRowKeys(origin) {
     if (origin === '宝嘉') return J2B_KEYS.concat(J2BB_KEYS, JBA_KEYS, J2BA_KEYS);
+    if (origin === '宏旺') return J2B_KEYS.concat(J2BB_KEYS, JBA_KEYS, J2BA_KEYS);
     return J2B_KEYS.concat(J2BB_KEYS);
   }
   // v1.0.231：201 已删除 1250/1280 → 所有产地的四尺都只有 1219/1240 一列；五尺统一放面板最后
@@ -1022,7 +1023,7 @@ const App = (() => {
           // v1.0.229：云端旧数据缺新增的 201Jx/2BB 键 → 先补 0 再合并（避免面板显示空白）
           ['b2','b3'].forEach(function (bb) {
             if (!v[bb] || typeof v[bb] !== 'object') v[bb] = {};
-            J2BB_KEYS.forEach(function (k) { if (typeof v[bb][k] !== 'number') v[bb][k] = 0; });
+              J2B_KEYS.concat(J2BB_KEYS, JBA_KEYS, J2BA_KEYS).forEach(function (k) { if (typeof v[bb][k] !== 'number') v[bb][k] = 0; });
           });
           originPrices[o] = v; lockedOrigins[o] = false; changed = true;
         }
