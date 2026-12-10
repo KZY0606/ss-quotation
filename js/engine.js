@@ -750,7 +750,7 @@ const PricingEngine = (() => {
       if ((item.origin === '宝嘉') && width !== 1219 && width !== 1240) {
         errors.push('宝嘉 仅提供四尺 1219/1240mm 宽度（当前 ' + (isNaN(width) ? (item.width || '?') : width) + 'mm）');
       } else if (wb === null) {
-        errors.push(`宽度 ${isNaN(width) ? (item.width || '?') : width}mm 不在 201 基价档位（1219/1240、1250/1280、1500/1530）`);
+        errors.push(`宽度 ${isNaN(width) ? (item.width || '?') : width}mm 不在 201 基价档位（四尺 1219/1240、五尺 1500/1530）`);
       } else if (wb === 4) {
         // 1500/1530 宽板：按厚度分基价（J4 暂不支持）
         if (material === '201J4') {

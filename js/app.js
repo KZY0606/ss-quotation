@@ -64,10 +64,9 @@ const App = (() => {
     if (origin === '宝嘉') return J2B_KEYS.concat(J2BB_KEYS, JBA_KEYS, J2BA_KEYS);
     return J2B_KEYS.concat(J2BB_KEYS);
   }
-  // v1.0.230：宝嘉只有四尺（1219/1240）；其余产地维持两档（1219/1240 + 1250/1280）
+  // v1.0.231：201 已删除 1250/1280 → 所有产地的四尺都只有 1219/1240 一列；五尺统一放面板最后
   function originWidthBands(origin) {
-    return origin === '宝嘉' ? [{ band: 2, label: '1219/1240' }]
-      : [{ band: 2, label: '1219/1240' }, { band: 3, label: '1250/1280' }];
+    return [{ band: 2, label: '1219/1240' }];
   }
   function keyLabel(mat) {
     return mat.replace('201', '').replace(/^(J[1-4])$/, '$1/2B');
@@ -546,14 +545,16 @@ const App = (() => {
 
   function renderOriginGrid201() {
     els.originRows201.innerHTML = '';
+    // v1.0.231：所有产地的四尺基价并排放进同一张表（宏旺 / 宝嘉相邻），五尺版块统一放到面板最后
+    const _4ft = document.createElement('div');
+    _4ft.className = 'origin-4ft-grid';
+    const _wide = [];   // 五尺版块（暂存，最后再插入）
     ORIGINS_201.forEach(origin => {
       const prices = originPrices[origin] || emptyOrigin201();
       originPrices[origin] = prices;
       const locked = !!lockedOrigins[origin];
       const div = document.createElement('div');
-      div.className = 'origin-block-201';
-      // 表头行：产地 + 锁定 + 3 个宽度档标签（1500/1530 已拆为独立版块）
-      // v1.0.229：8 行基价（J1/2B…J4/2B、J1/2BB…J4/2BB）；宽度档维持 1219/1240、1250/1280 两列
+      div.className = 'origin-block-201 origin-4ft-col';
       let html = `
         <div class="origin-row origin-head201">
           <span class="oname201">${origin}</span>
@@ -565,13 +566,13 @@ const App = (() => {
         html += `
         <div class="origin-row origin-row-201">
           <span class="omat201">${_lab}</span>
-          ${originWidthBands(origin).map(function (o) { return o.band; }).map(b => `<input type="number" class="origin201-input" data-origin="${origin}" data-band="${b}" data-mat="${mat}" value="${(prices['b'+b] || {})[mat] > 0 ? prices['b'+b][mat] : ''}" step="10" placeholder="未填" ${locked ? 'readonly' : ''}>`).join('')}
+          ${originWidthBands(origin).map(function (o) { return o.band; }).map(b => `<input type="number" class="origin201-input" data-origin="${origin}" data-band="${b}" data-mat="${mat}" value="${(prices['b'+b] || {})[mat] > 0 ? prices['b'+b][mat] : ''}" step="10" placeholder="未填" ${locked ? 'readonly' : ''}></div>`).join('')}
         </div>`;
       });
       div.innerHTML = html;
-      els.originRows201.appendChild(div);
+      _4ft.appendChild(div);
 
-      // 1500/1530 宽板独立版块（按厚度分基价；J4 暂不支持；仅宏旺）
+      // 1500/1530 五尺版块（按厚度分基价；J4 暂不支持；仅宏旺）— 暂存，最后插入
       const thickLabels = (PricingEngine.THICK_BANDS_1500_LABELS) || {};
       if (origin === '宏旺' && Object.keys(thickLabels).length) {
         const tb = document.createElement('div');
@@ -594,9 +595,11 @@ const App = (() => {
           </div>`;
         });
         tb.innerHTML = th;
-        els.originRows201.appendChild(tb);
+        _wide.push(tb);
       }
     });
+    els.originRows201.appendChild(_4ft);
+    _wide.forEach(tb => els.originRows201.appendChild(tb));
     bindOrigin201Inputs();
     document.querySelectorAll('.o-lock[data-mat="201"]').forEach(btn => {
       btn.addEventListener('click', () => {

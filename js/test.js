@@ -484,13 +484,13 @@ test('模糊匹配: no4 → NO.4', () => {
 });
 
 // === 201 基价宽度档（精确值）测试 ===
-test('201 宽度档映射: 1000/1030→2, 1219/1240→2, 1250/1280→3, 1500/1524/1530→4', () => {
+test('201 宽度档映射: 1000/1030→2, 1219/1240→2（1250/1280 已删除→null）, 1500/1524/1530→4', () => {
   eq(PricingEngine.getWidthBand201(1000), 2);
   eq(PricingEngine.getWidthBand201(1030), 2);
   eq(PricingEngine.getWidthBand201(1219), 2);
   eq(PricingEngine.getWidthBand201(1240), 2);
-  eq(PricingEngine.getWidthBand201(1250), 3);
-  eq(PricingEngine.getWidthBand201(1280), 3);
+  eq(PricingEngine.getWidthBand201(1250), null);
+  eq(PricingEngine.getWidthBand201(1280), null);
   eq(PricingEngine.getWidthBand201(1500), 4);
   eq(PricingEngine.getWidthBand201(1530), 4);
 });
@@ -2063,9 +2063,9 @@ test('v1.0.229 2BB 已登记为空表面（加工费 0）', () => {
   eq(PricingEngine.normalizeSurface('2BB'), '2BB');
   eq(PricingEngine.getSurfaceFee('2BB', 0.60, 1240, '201'), 0, '2BB 表面费');
 });
-test('v1.0.229 宽度档维持原口径：1219/1240 · 1250/1280 · 1500/1530', () => {
+test('v1.0.231 宽度档：四尺 1219/1240（1250/1280 已删除）、五尺 1500/1530', () => {
   const labels = PricingEngine.WIDTH_BANDS_201.map(b => b.label).join('|');
-  eq(labels, '1219/1240|1250/1280|1500/1530', '档位标签');
+  eq(labels, '1219/1240|1500/1530', '档位标签');
   eq(PricingEngine.getWidthBand201(1000), 2, '1000 并入 1219/1240');
   eq(PricingEngine.getWidthBand201(1524), 4, '1524 归五尺');
 });

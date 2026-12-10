@@ -842,6 +842,25 @@ tr.main-row:hover .delete-btn { opacity:1; }
 .app-footer a { color: var(--steel-4); text-decoration: none; }
 .app-footer a:hover { color: var(--accent); }
 
+/* ===== v1.0.231：201 四尺基价并排（宏旺 | 宝嘉 同一行），五尺版块置底 ===== */
+.origin-4ft-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: flex-start;
+}
+.origin-4ft-grid > .origin-4ft-col {
+  flex: 1 1 340px;
+  min-width: 300px;
+}
+/* 四尺表内：产地名 / 基价行名更紧凑，减少纵向高度 */
+.origin-4ft-col .origin-head201,
+.origin-4ft-col .origin-row-201 { padding: 3px 8px; gap: 5px; }
+.origin-4ft-col .omat201 { min-width: 56px; font-size: 11.5px; }
+.origin-4ft-col .oname201 { min-width: 56px; font-size: 12.5px; }
+.origin-4ft-col .origin201-input { padding: 2px 6px; font-size: 12px; }
+/* 五尺版块与上方留出明显间隔，表示它是另一个宽度体系 */
+#originRows201 > .thick-block-1500 { margin-top: 12px; }
 /* ===== 201 基价宽度档矩阵 ===== */
 .origin-block-201 {
   border: 1.5px solid var(--border);
