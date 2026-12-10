@@ -645,9 +645,9 @@ const App = (() => {
     // 北港基价行（v1.0.235：J1/2B、J3/2B、J4/2B、J5/2B 四列，四尺 1219/1240，表面仅 2B）
     const _bgDefs = [
       { k: 'J1', id: 'beigangJ1', get: function () { return beigangJ1Price; }, set: function (v) { beigangJ1Price = v; }, locked: function () { return beigangJ1Locked; }, toggle: function () { beigangJ1Locked = !beigangJ1Locked; } },
+      { k: 'J5', id: 'beigangJ5', get: function () { return beigangJ5Price; }, set: function (v) { beigangJ5Price = v; }, locked: function () { return beigangJ5Locked; }, toggle: function () { beigangJ5Locked = !beigangJ5Locked; } },
       { k: 'J3', id: 'beigangJ3', get: function () { return beigangJ3Price; }, set: function (v) { beigangJ3Price = v; }, locked: function () { return beigangJ3Locked; }, toggle: function () { beigangJ3Locked = !beigangJ3Locked; } },
-      { k: 'J4', id: 'beigangJ4', get: function () { return beigangJ4Price; }, set: function (v) { beigangJ4Price = v; }, locked: function () { return beigangJ4Locked; }, toggle: function () { beigangJ4Locked = !beigangJ4Locked; } },
-      { k: 'J5', id: 'beigangJ5', get: function () { return beigangJ5Price; }, set: function (v) { beigangJ5Price = v; }, locked: function () { return beigangJ5Locked; }, toggle: function () { beigangJ5Locked = !beigangJ5Locked; } }
+      { k: 'J4', id: 'beigangJ4', get: function () { return beigangJ4Price; }, set: function (v) { beigangJ4Price = v; }, locked: function () { return beigangJ4Locked; }, toggle: function () { beigangJ4Locked = !beigangJ4Locked; } }
     ];
     const bg = document.createElement('div');
     bg.className = 'origin-row origin-row-fixed4';
