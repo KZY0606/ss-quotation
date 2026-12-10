@@ -871,6 +871,15 @@ tr.main-row:hover .delete-btn { opacity:1; }
   font-size: 11px; font-weight: 600; color: var(--text-muted);
   white-space: nowrap;
 }
+/* v1.0.229：201 基价面板改为 4 宽度档（1000 / 1219·1240 / 1250 / 1500-1530）
+   基价行 J1/2B~J4/2B 与 J1/2BB~J4/2BB（2BB 价另填） */
+.origin-head201-4b .oname201,
+.origin-row-201-4b .omat201 { flex: 0 0 66px; }
+.origin-head201-4b .oband201 { flex: 1 1 0; min-width: 0; }
+.origin-row-201-4b .origin201-input { flex: 1 1 0; min-width: 0; }
+.origin-head201-4b .oband201-ff { flex: 0 0 86px; text-align: right; }
+.origin-row-201-4b .oband201-ff-note { flex: 0 0 86px; text-align: right; font-size: 10.5px; color: var(--text-muted); }
+.origin-row-201-4b.origin-row-2bb { background: #f8fafc; }
 .origin-row-201 .origin201-input {
   flex: 1; min-width: 0;
   padding: 3px 6px;

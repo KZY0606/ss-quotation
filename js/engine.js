@@ -60,6 +60,8 @@ const PricingEngine = (() => {
 
   // 1500/1530 宽度档：按材质查厚度档位（返回 t1..t6 或 null=范围外/材质不支持）
   function getThickBand1500(material, thickness) {
+    // v1.0.229：Jx/2BB 暂按对应 Jx 的厚度档取档
+    if (material && String(material).indexOf('/2BB') > 0) material = String(material).replace('/2BB', '');
     const m = (material || '').trim();
     const bands = THICK_BANDS_1500[m];
     if (!bands) return null; // J4/J5/其他材质暂无厚度分档
@@ -747,12 +749,12 @@ const PricingEngine = (() => {
       if (wb === null) {
         errors.push(`宽度 ${isNaN(width) ? (item.width || '?') : width}mm 不在 201 基价档位（1219/1240、1250/1280、1500/1530）`);
       } else if (wb === 4) {
-        // 1500/1530 宽板：按厚度分基价（J4 暂不支持）
-        if (material === '201J4') {
-          errors.push(`宽度 ${width}mm 档暂不支持 201J4（未配置厚度分档）`);
-        } else {
-          // material 无 J 后缀（如 '201'）按 201J2 查厚度档
-          const thickMat = material === '201' ? '201J2' : material;
+        // 1500/1524/1530 五尺：按厚度分基价（v1.0.229 J4 已开放）
+        {
+          // material 无 J 后缀（如 '201'）按 201J2 查厚度档；2BB 表面查 Jx/2BB 档
+          const _b0 = material === '201' ? '201J2' : material;
+          const _is2BB0 = String(surfacePart || '').toUpperCase().replace(/\s+/g, '') === '2BB';
+          const thickMat = _is2BB0 ? (_b0 + '/2BB') : _b0;
           const tk = getThickBand1500(thickMat, thickness);
           if (tk === null) {
             errors.push(`厚度 ${isNaN(thickness) ? (item.thickness || '?') : thickness}mm 不在 1500/1530 宽度档 ${material} 的厚度档位内（见基价面板“1500/1530 宽板”版块）`);
@@ -771,9 +773,10 @@ const PricingEngine = (() => {
     }
     // v1.0.220 产地旧名就地归一（保证白名单校验与加价表、表名一致）
     if (item.origin === '本地201(压延)' || item.origin === '本地201' || item.origin === '本地' || item.origin === '梓烨201') item.origin = '梓烨';
-    // 2026-08-22 用户规则：201 材质不提供 1250/1280mm 宽度，一律不计算（卷板/平板都拦）
-    if ((width === 1250 || width === 1280) && /^201/.test(String(material || '').toUpperCase())) {
-      errors.push('201 材质不提供 ' + width + 'mm 宽度，无法计算（2026-08-22 用户规则）');
+    // v1.0.229（2026-12-10 用户规则）：201 的 1250 已开放为独立基价档 → 不再拦截
+    //   仍保留 1280 拦截（1280 无独立档位，如需开放请另行确认）
+    if (width === 1280 && /^201/.test(String(material || '').toUpperCase())) {
+      errors.push('201 材质不提供 ' + width + 'mm 宽度，无法计算');
     }
 
     // v1.0.220 冷轧产地白名单校验（2026-09-12 用户规则）
@@ -1444,6 +1447,16 @@ const PricingEngine = (() => {
       remaining = remaining.replace(/压延/g, ' ').trim();
     }
 
+    // v1.0.229：先摘「201Jx/2B」「201Jx/2BB」写法 → 材质=201Jx + 表面=2B/2BB
+    let _mFb = '';
+    let _mFbMat = '';
+    const _fbm = remaining.match(/201\s*J\s*([1-5])\s*\/\s*(2BB|2B)(?![0-9A-Za-z])/i);
+    if (_fbm) {
+      _mFb = String(_fbm[2]).toUpperCase();
+      _mFbMat = '201J' + _fbm[1];
+      remaining = remaining.replace(_fbm[0], ' ').replace(/\s+/g, ' ').trim();
+    }
+
     // 提取材质 (201J5 > 201J4 > ... > 201)
     const materialPatterns = ['201J5', '201J4', '201J1', '201J3', '201J2', '201', '304', '316L', '410S/BA', '410S/2BA', '410S/2BA(非标)', '410S/2BA非标', '430B/BA', '430B/2BA', '430/BA', '430/2BA', '430W/2BA', '430W/2BB', '410S', '430B', '410', '430'];
     let material = '';
@@ -1556,6 +1569,10 @@ const PricingEngine = (() => {
       surface = 'NO.1';
       film1 = ''; film2 = '';
     }
+
+    // v1.0.229：Jx/2B、Jx/2BB 写法解析出的材质与表面优先（如「201J3/2BB」→ 材质 201J3 表面 2BB）
+    if (_mFb) surface = _mFb;
+    if (_mFbMat && !material) material = _mFbMat;
 
     return {
       origin, material, surface: normalizeSurface(surface) || surface,

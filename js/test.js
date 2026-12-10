@@ -484,8 +484,8 @@ test('模糊匹配: no4 → NO.4', () => {
 });
 
 // === 201 基价宽度档（精确值）测试 ===
-test('201 宽度档映射: 1000/1030→1, 1219/1240→2, 1250/1280→3, 1500/1530→4', () => {
-  eq(PricingEngine.getWidthBand201(1000), 2);
+test('201 宽度档映射: 1000→1, 1030→2, 1219/1240→2, 1250→3, 1280→3, 1500/1524/1530→4（v1.0.229）', () => {
+  eq(PricingEngine.getWidthBand201(1000), 1);
   eq(PricingEngine.getWidthBand201(1030), 2);
   eq(PricingEngine.getWidthBand201(1219), 2);
   eq(PricingEngine.getWidthBand201(1240), 2);
@@ -2057,5 +2057,38 @@ test('v1.0.191 回归：201/304 表面填 BA 也不加价（BA 不是抛光）',
   eq(PricingEngine.getSurfaceFee('BA', 0.50, 1240, '304'), 0, '304 BA');
 });
 
+
+// === v1.0.229（2026-12-10 用户规则）：201 基价 Jx/2B、Jx/2BB 与宽度档拆分 ===
+test('v1.0.229 2BB 已登记为空表面（加工费 0）', () => {
+  eq(PricingEngine.normalizeSurface('2BB'), '2BB');
+  eq(PricingEngine.getSurfaceFee('2BB', 0.60, 1240, '201'), 0, '2BB 表面费');
+});
+test('v1.0.229 宽度档：1000 / 1219-1240 / 1250 / 1500-1524-1530', () => {
+  const labels = PricingEngine.WIDTH_BANDS_201.map(b => b.label).join('|');
+  eq(labels, '1000|1219/1240|1250|1500/1524/1530', '档位标签');
+  eq(PricingEngine.getWidthBand201(1524), 4, '1524 归五尺');
+});
+test('v1.0.229 五尺厚度档已含 201J4', () => {
+  if (!PricingEngine.THICK_BANDS_1500['201J4']) throw new Error('缺 201J4 五尺档');
+  if (!PricingEngine.THICK_BANDS_1500_LABELS['201J4']) throw new Error('缺 201J4 五尺标签');
+});
+test('v1.0.229 解析 201J1/2B → 材质 201J1 + 表面 2B', () => {
+  const p = PricingEngine.parseFreeText('宏旺 201J1/2B 0.60*1240*C');
+  eq(p.material, '201J1', '材质');
+  eq(p.surface, '2B', '表面');
+});
+test('v1.0.229 解析 201J3/2BB → 材质 201J3 + 表面 2BB（不误吞成 2B）', () => {
+  const p = PricingEngine.parseFreeText('宏旺 201J3/2BB 0.80*1240*C');
+  eq(p.material, '201J3', '材质');
+  eq(p.surface, '2BB', '表面');
+});
+test('v1.0.229 201 的 1250 宽度可计算（原拦截已放开）', () => {
+  const r = PricingEngine.calculate({ material: '201J2', surface: '2B', thickness: '0.90', width: '1250', length: 'C', origin: '宏旺', basePrice: 7800 });
+  eq(r.success, true, '1250 应可算: ' + (r.errors || []).join(';'));
+});
+test('v1.0.229 201J4/2BB 五尺可计算', () => {
+  const r = PricingEngine.calculate({ material: '201J4', surface: '2BB', thickness: '1.00', width: '1500', length: 'C', origin: '宏旺', basePrice: 12000 });
+  eq(r.success, true, 'J4 五尺应可算: ' + (r.errors || []).join(';'));
+});
 console.log(`\n========== ${pass} passed, ${fail} failed ==========`);
 process.exit(fail > 0 ? 1 : 0);

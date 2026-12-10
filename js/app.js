@@ -52,7 +52,14 @@ const App = (() => {
   let bendi201Locked = false;
 
   // 201 基价空结构
-  function emptyBandPrices() { return { '201J1': 0, '201J2': 0, '201J3': 0, '201J4': 0 }; }
+  // v1.0.229（2026-12-10 用户规则）：201 基价行 J1/2B~J4/2B（原 J1~J4）；另增 J1/2BB~J4/2BB（2BB 价另填）
+  const J2B_KEYS = ['201J1', '201J2', '201J3', '201J4'];
+  const J2BB_KEYS = ['201J1/2BB', '201J2/2BB', '201J3/2BB', '201J4/2BB'];
+  function emptyBandPrices() {
+    const o = {};
+    J2B_KEYS.concat(J2BB_KEYS).forEach(k => { o[k] = 0; });
+    return o;
+  }
   // 1500/1530 宽板：按厚度分档的空结构（J4 暂不支持）
   function emptyThickPrices(mat) {
     const m = mat || '201J1';
@@ -67,7 +74,12 @@ const App = (() => {
       b4: {
         '201J1': emptyThickPrices('201J1'),
         '201J2': emptyThickPrices('201J2'),
-        '201J3': emptyThickPrices('201J3')
+        '201J3': emptyThickPrices('201J3'),
+        '201J4': emptyThickPrices('201J4'),
+        '201J1/2BB': emptyThickPrices('201J4'),
+        '201J2/2BB': emptyThickPrices('201J4'),
+        '201J3/2BB': emptyThickPrices('201J4'),
+        '201J4/2BB': emptyThickPrices('201J4')
       }
     };
   }
@@ -529,18 +541,23 @@ const App = (() => {
       const div = document.createElement('div');
       div.className = 'origin-block-201';
       // 表头行：产地 + 锁定 + 3 个宽度档标签（1500/1530 已拆为独立版块）
+      // v1.0.229：4 个宽度档（1000 / 1219·1240 / 1250 / 1500-1524-1530）+ 8 行基价
       let html = `
-        <div class="origin-row origin-head201">
+        <div class="origin-row origin-head201 origin-head201-4b">
           <span class="oname201">${origin}</span>
+          <span class="oband201">1000</span>
           <span class="oband201">1219/1240</span>
-          <span class="oband201">1250/1280</span>
+          <span class="oband201">1250</span>
+          <span class="oband201 oband201-ff">1500/1530</span>
           <button class="o-lock ${locked ? 'locked' : ''}" data-origin="${origin}" data-mat="201" title="${locked ? '点击解锁' : '点击锁定'}">${locked ? '🔒' : '🔓'}</button>
         </div>`;
-      ['201J1','201J2','201J3','201J4'].forEach(mat => {
+      J2B_KEYS.concat(J2BB_KEYS).forEach(mat => {
+        const _lab = mat.replace('201', '').replace(/^(J[1-4])$/, '$1/2B');
         html += `
-        <div class="origin-row origin-row-201">
-          <span class="omat201">${mat.replace('201','')}</span>
-          ${[2,3].map(b => `<input type="number" class="origin201-input" data-origin="${origin}" data-band="${b}" data-mat="${mat}" value="${prices['b'+b][mat] > 0 ? prices['b'+b][mat] : ''}" step="10" placeholder="未填" ${locked ? 'readonly' : ''}>`).join('')}
+        <div class="origin-row origin-row-201 origin-row-201-4b">
+          <span class="omat201">${_lab}</span>
+          ${[1,2,3].map(b => `<input type="number" class="origin201-input" data-origin="${origin}" data-band="${b}" data-mat="${mat}" value="${(prices['b'+b] || {})[mat] > 0 ? prices['b'+b][mat] : ''}" step="10" placeholder="未填" ${locked ? 'readonly' : ''}>`).join('')}
+          <span class="oband201 oband201-ff-note">↓ 五尺见下方</span>
         </div>`;
       });
       div.innerHTML = html;
@@ -557,11 +574,23 @@ const App = (() => {
             <span class="oname201">宏旺 201 · 1500/1530 宽板</span>
             <span class="oband201 thick-note">按厚度分基价（元/吨）</span>
           </div>`;
-        Object.entries(thickLabels).forEach(([mat, arr]) => {
+        // v1.0.229：五尺版块追加 2BB 系列（复用 J4 的厚度档标签）
+        // v1.0.229：五尺版块行 = 原有 J1-J4 + 追加 2BB 系列；档位标签缺失时回落到 J1 的标签（防白屏）
+        const _fallback = Array.isArray(thickLabels['201J1']) ? thickLabels['201J1'] : ['0.55-3.00'];
+        const _thRows = Object.keys(thickLabels).map(function (m) {
+          return [m, _fallback];   // 统一用 J1 档位标签，保证每行都渲染
+        });
+        ['201J1/2BB','201J2/2BB','201J3/2BB','201J4/2BB'].forEach(function (m) {
+          _thRows.push([m, _fallback]);
+        });
+        _thRows.forEach(function (_pair) {
+          const mat = _pair[0], arr = _pair[1];
+          if (!Array.isArray(arr) || !arr.length) return;
           const mp = (b4[mat]) || {};
+          const _lab = mat.replace('201', '').replace(/^(J[1-4])$/, '$1/2B');
           th += `
           <div class="origin-row origin-row-201 thick-row-1500">
-            <span class="omat201">${mat.replace('201','')}</span>
+            <span class="omat201">${_lab}</span>
             ${arr.map((lab, i) => {
               const tk = 't' + (i + 1);
               return `<div class="thick-cell"><span class="thick-label">${lab}</span><input type="number" class="origin201-thick-input" data-origin="${origin}" data-mat="${mat}" data-thick="${tk}" value="${mp[tk] > 0 ? mp[tk] : ''}" step="10" placeholder="未填" ${locked ? 'readonly' : ''}></div>`;
@@ -991,6 +1020,15 @@ const App = (() => {
     if (p.originPrices && typeof p.originPrices === 'object') {
       for (const [o, v] of Object.entries(p.originPrices)) {
         if (v && typeof v === 'object' && (originPrices.hasOwnProperty(o) || originOrder.includes(o))) {
+          // v1.0.229：云端旧数据缺新增 201Jx/2BB 键与 b1/b3 档 → 先补齐再合并
+          ['b1','b2','b3'].forEach(function (bb) {
+            if (!v[bb] || typeof v[bb] !== 'object') v[bb] = {};
+            J2B_KEYS.concat(J2BB_KEYS).forEach(function (k) { if (typeof v[bb][k] !== 'number') v[bb][k] = 0; });
+          });
+          if (!v.b4 || typeof v.b4 !== 'object') v.b4 = {};
+          J2B_KEYS.concat(J2BB_KEYS).forEach(function (k) {
+            if (!v.b4[k] || typeof v.b4[k] !== 'object') v.b4[k] = emptyThickPrices(k.indexOf('/2BB') >= 0 ? '201J4' : k);
+          });
           originPrices[o] = v; lockedOrigins[o] = false; changed = true;
         }
       }
