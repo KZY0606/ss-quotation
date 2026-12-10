@@ -1502,7 +1502,7 @@ test('v1.0.176 normalizeSurface 任意厂家括注剥除', () => {
   eq(PricingEngine.normalizeSurface('8K黄钛金(宏旺)'), '8K黄钛金', '半角宏旺: ' + PricingEngine.normalizeSurface('8K黄钛金(宏旺)'));
   eq(PricingEngine.normalizeSurface('8K黄钛金（宏旺）'), '8K黄钛金', '全角宏旺');
   eq(PricingEngine.normalizeSurface('8K黄钛金(上克)'), '8K黄钛金', '上克: ' + PricingEngine.normalizeSurface('8K黄钛金(上克)'));
-  eq(PricingEngine.normalizeSurface('8K黄钛金(板)(德龙)'), '8K黄钛金', '(板)(德龙) 双括注');
+  eq(PricingEngine.normalizeSurface('8K黄钛金(板)(象屿)'), '8K黄钛金', '(板)(象屿) 双括注');
   eq(PricingEngine.normalizeSurface('NO.4(上克)'), 'NO.4', 'NO.4 不再错配: ' + PricingEngine.normalizeSurface('NO.4(上克)'));
   eq(PricingEngine.normalizeSurface('拉丝黄钛金(甬金)'), '拉丝黄钛金', '甬金');
 });
@@ -1514,8 +1514,8 @@ test('v1.0.176 calculate 产地括注写法与常规名同价', () => {
   eq(a.detail.surfaceFeeSqm, b.detail.surfaceFeeSqm, '同价: ' + a.detail.surfaceFeeSqm);
 });
 test('v1.0.176 parseFreeText 括注厂家不再误抽为行首产地', () => {
-  const r = PricingEngine.parseFreeText('德龙304 8K黄钛金(宏旺) 0.98*1219*2438', {});
-  eq(r.origin, '德龙', 'origin 应为德龙: ' + r.origin);
+  const r = PricingEngine.parseFreeText('象屿304 8K黄钛金(宏旺) 0.98*1219*2438', {});
+  eq(r.origin, '象屿', 'origin 应为象屿: ' + r.origin);
   eq(r.surface, '8K黄钛金', 'surface: ' + r.surface);
   eq(r.film1, '', 'film1 空');
   const r2 = PricingEngine.parseFreeText('宏旺201J1 NO.4(上克) 0.98*1219*2438', {});
@@ -1868,34 +1868,34 @@ test('v1.0.221 产地名收正：梓烨（不带 201），保留历史写法兼�
   eq(f3.origin, '梓烨', '连写 201J2 → origin 梓烨');
   eq(f3.material, '201J2', '连写 201J2 → material 不被吃');
   // 报错文案里的可用产地名
-  const rej = PricingEngine.calculate(Object.assign({}, base, { origin: '德龙' }));
-  eq(rej.success, false, '201 + 德龙 报错');
+  const rej = PricingEngine.calculate(Object.assign({}, base, { origin: '象屿' }));
+  eq(rej.success, false, '201 + 象屿 报错');
   eq(String((rej.errors || []).join('')).indexOf('可用：宏旺 / 梓烨 / 北港') >= 0, true, '报错可用清单含梓烨');
   // 304 不再出现 梓烨201 这个产地名
   eq(String((PricingEngine.calculate({ material: '304', origin: '梓烨', surface: '2B', thickness: '0.50', width: '1240', length: 'C', basePrice: 14300 }).errors || []).join('')).indexOf('【产地校验】') >= 0, true, '304 + 梓烨 报错');
 });
 test('v1.0.220 冷轧产地白名单（2026-09-12 用户规则）', () => {
-  eq(JSON.stringify(PricingEngine.ORIGIN_MATERIAL_ALLOW), '{"201":["宏旺","梓烨","北港","宝嘉"],"304":["德龙","宏旺","上克","甬金","张浦","太钢"],"316":["甬金","张浦","太钢"],"410":["甬金","上克","宏旺","瑞钢"],"430":["甬金","上克","宏旺","瑞钢","硕阳"]}', '白名单内容');
+  eq(JSON.stringify(PricingEngine.ORIGIN_MATERIAL_ALLOW), '{"201":["宏旺","梓烨","北港","宝嘉"],"304":["象屿","宏旺","上克","甬金","张浦","太钢"],"316":["甬金","张浦","太钢"],"410":["甬金","上克","宏旺","瑞钢"],"430":["甬金","上克","宏旺","瑞钢","硕阳"]}', '白名单内容');
   const cal = (m, o, extra) => PricingEngine.calculate(Object.assign({ material: m, surface: '2B', thickness: '0.50', width: '1240', length: 'C', basePrice: 10000, origin: o }, extra || {}));
   const isRej = r => r && r.success === false;
   // 201 仅 3 个产地
   ['宏旺', '梓烨', '北港'].forEach(o => eq(cal('201J2', o).success, true, '201 + ' + o + ' 可算'));
-  ['青山', '联众', '太钢', '德龙', '瑞钢', '酒钢', '宝钢', '鞍钢', '东方特钢', '硕阳', '鼎信', '永达', '金海', '鑫峰', '甬金', '上克', '张浦'].forEach(o => eq(isRej(cal('201J2', o)), true, '201 + ' + o + ' 应拥报错'));
+  ['青山', '联众', '太钢', '象屿', '瑞钢', '酒钢', '宝钢', '鞍钢', '东方特钢', '硕阳', '鼎信', '永达', '金海', '鑫峰', '甬金', '上克', '张浦'].forEach(o => eq(isRej(cal('201J2', o)), true, '201 + ' + o + ' 应拥报错'));
   // 304 仅 6 个产地
-  ['德龙', '宏旺', '上克', '甬金', '张浦', '太钢'].forEach(o => eq(cal('304', o).success, true, '304 + ' + o + ' 可算'));
+  ['象屿', '宏旺', '上克', '甬金', '张浦', '太钢'].forEach(o => eq(cal('304', o).success, true, '304 + ' + o + ' 可算'));
   ['青山', '联众', '瑞钢', '北港', '酒钢', '宝钢', '鞍钢', '东方特钢', '硕阳', '鼎信', '永达', '金海', '鑫峰', '梓烨'].forEach(o => eq(isRej(cal('304', o)), true, '304 + ' + o + ' 应报错'));
   // 316L 仅 3 个产地
   ['甬金', '张浦', '太钢'].forEach(o => eq(cal('316L', o).success, true, '316L + ' + o + ' 可算'));
-  ['宏旺', '上克', '德龙', '瑞钢', '北港'].forEach(o => eq(isRej(cal('316L', o)), true, '316L + ' + o + ' 应报错'));
+  ['宏旺', '上克', '象屿', '瑞钢', '北港'].forEach(o => eq(isRej(cal('316L', o)), true, '316L + ' + o + ' 应报错'));
   // 410 仅 4 个产地
   ['甬金', '上克', '宏旺', '瑞钢'].forEach(o => eq(cal('410', o).success, true, '410 + ' + o + ' 可算'));
-  ['德龙', '青山', '太钢', '张浦', '硕阳'].forEach(o => eq(isRej(cal('410', o)), true, '410 + ' + o + ' 应报错'));
+  ['象屿', '青山', '太钢', '张浦', '硕阳'].forEach(o => eq(isRej(cal('410', o)), true, '410 + ' + o + ' 应报错'));
   // 430 仅 5 个产地（含硕阳）
   eq(cal('430/BA', '硕阳', { surface: '' }).success, true, '430/BA + 硕阳 可算');
   eq(isRej(cal('430/BA', '青山', { surface: '' })), true, '430/BA + 青山 报错');
   eq(cal('430/BA', '瑞钢', { surface: '' }).success, true, '430/BA + 瑞钢 可算（白名单内）');
   // 报错文案带可用清单
-  eq(String((cal('201J2', '德龙').errors || []).join('')).indexOf('可用：宏旺 / 梓烨 / 北港') >= 0, true, '201 报错文案含可用清单');
+  eq(String((cal('201J2', '象屿').errors || []).join('')).indexOf('可用：宏旺 / 梓烨 / 北港') >= 0, true, '201 报错文案含可用清单');
   // 旧名归一后不再误拥
   eq(cal('201J2', '本地201(压延)').success, true, '旧名归一为梓烨，不报错');
   // 热轧 201 不受白名单影响
@@ -1914,7 +1914,7 @@ test('v1.0.220 暂无厚度加价的产地：太钢 304/316L 加价记 0', () =>
   eq(PricingEngine.getThicknessSurcharge('0.50', false, '304', '太钢', '2B'), 0, 'getThicknessSurcharge 太钢 304 = 0');
   eq(PricingEngine.getThicknessSurcharge('0.50', false, '316L', '太钢', '2B'), 0, 'getThicknessSurcharge 太钢 316L = 0');
 });
-test('v1.0.219/220 冷轧产地校验：201 仅 宏旺/梓烨/北港；304 仅 德龙/宏旺/上克/甬金/张浦/太钢', () => {
+test('v1.0.219/220 冷轧产地校验：201 仅 宏旺/梓烨/北港；304 仅 象屿/宏旺/上克/甬金/张浦/太钢', () => {
   const cal = (m, o, extra) => PricingEngine.calculate(Object.assign({ material: m, surface: '2B', thickness: '0.50', width: '1240', length: 'C', basePrice: 10000, origin: o }, extra || {}));
   const isRej = r => r && r.success === false;
   // --- 201 系 × 甬金/上克/张浦 → 应报错 ---
@@ -1932,11 +1932,11 @@ test('v1.0.219/220 冷轧产地校验：201 仅 宏旺/梓烨/北港；304 仅 �
   // --- 合法组合不受影响 ---
   eq(cal('201J2', '宏旺').success, true, '201 + 宏旺 仍可算');
   eq(cal('201J2', '北港').success, true, '201 + 北港 仍可算');
-  eq(cal('201J2', '德龙').success, false, '德龙 不在 201 白名单 → 报错');
+  eq(cal('201J2', '象屿').success, false, '象屿 不在 201 白名单 → 报错');
   eq(cal('201J2', '梓烨').success, true, '201 + 梓烨 仍可算');
   eq(cal('304', '甬金').detail.thickSurcharge, 700, '304 + 甬金 = 700');
   eq(cal('304', '宏旺').detail.thickSurcharge, 600, '304 + 宏旺 = 600');
-  eq(cal('304', '德龙').detail.thickSurcharge, 600, '304 + 德龙 = 600');
+  eq(cal('304', '象屿').detail.thickSurcharge, 600, '304 + 象屿 = 600');
   eq(cal('316L', '甬金').detail.thickSurcharge, 700, '316L + 甬金 = 700');
   // --- 热轧 201 不受本校验影响（直接 return calcHot201，走 HOT201_MATRIX）---
   const hr = PricingEngine.calculate({ material: '201J1', surface: 'NO.1', thickness: '3.00', width: '1240', length: 'C', basePrice: 10000, origin: '鼎信' });
@@ -1958,14 +1958,14 @@ test('v1.0.218 304 产地专属表归位（甬金/上克并入 304 表、张浦�
   eq(g('0.50', '304', '张浦'), 900, '304 张浦 0.50 = 900（与旧表一致）');
   eq(g('5.00', '304', '张浦'), 500, '304 张浦 5.00 = 500');
   eq(g('0.50', '304', '宏旺'), 600, '304 宏旺 0.50 = 600');
-  eq(g('0.50', '304', '德龙'), 600, '304 德龙 0.50 = 600');
+  eq(g('0.50', '304', '象屿'), 600, '304 象屿 0.50 = 600');
   // --- 201：甬金/上克/张浦 不再从 304 产地表取值（改走 201 通用表）---
   // v1.0.219 起：201 + 甬金/上克/张浦 改为报错（详见 v1.0.219 块）
 
 
   eq(g('0.25', '201J2', '梓烨'), 1400, '201 梓烨 0.25 保持 1400');
   eq(g('0.50', '201J2', '梓烨'), 500, '201 梓烨 0.50 保持 500');
-  // --- 表名（宏旺/德龙 仍为「304 加价」）---
+  // --- 表名（宏旺/象屿 仍为「304 加价」）---
   const c = o => PricingEngine.calculate({ material: '304', surface: '2B', thickness: '0.50', width: '1240', length: 'C', basePrice: 10000, origin: o });
   eq(c('甬金').detail.thickTable, '甬金 加价', '甬金 304 表名');
   eq(c('上克').detail.thickTable, '上克 加价', '上克 304 表名');
@@ -1976,7 +1976,7 @@ test('v1.0.218 304 产地专属表归位（甬金/上克并入 304 表、张浦�
   eq(Object.keys(PricingEngine.ORIGIN_THICKNESS_SURCHARGE_201).join(','), '梓烨', '201 产地表仅梓烨');
   eq(PricingEngine.ORIGIN_THICKNESS_SURCHARGE, undefined, '旧混装表已移除');
 });
-test('v1.0.215 304 产地厚度加价与表名回归（甬金·上克·张浦·宏旺·德龙 锁定不变）', () => {
+test('v1.0.215 304 产地厚度加价与表名回归（甬金·上克·张浦·宏旺·象屿 锁定不变）', () => {
   // 数值：与 v1.0.214 逐项一致，本次改动完全没有触及 304 路径
   eq(PricingEngine.getThicknessSurcharge('0.25', false, '304', '甬金', '2B'), 2100, '甬金304 0.25 → 2100');
   eq(PricingEngine.getThicknessSurcharge('0.50', false, '304', '甬金', '2B'), 700, '甬金304 0.50 → 700');
@@ -1988,14 +1988,14 @@ test('v1.0.215 304 产地厚度加价与表名回归（甬金·上克·张浦·�
   eq(PricingEngine.getThicknessSurcharge('0.80', false, '304', '张浦', '2B'), 600, '张浦304 0.80 → 600');
   eq(PricingEngine.getThicknessSurcharge('0.50', false, '304', '宏旺', '2B'), 600, '宏旺304 0.50 → 600（走 304 专属表）');
   eq(PricingEngine.getThicknessSurcharge('0.80', false, '304', '宏旺', '2B'), 300, '宏旺304 0.80 → 300');
-  eq(PricingEngine.getThicknessSurcharge('0.50', false, '304', '德龙', '2B'), 600, '德龙304 0.50 → 600');
-  // 表名：304 甬金/上克/张浦 命中产地表（这是 v1.0.187 之前就有的历史规则），宏旺/德龙 走 304 通用表
+  eq(PricingEngine.getThicknessSurcharge('0.50', false, '304', '象屿', '2B'), 600, '象屿304 0.50 → 600');
+  // 表名：304 甬金/上克/张浦 命中产地表（这是 v1.0.187 之前就有的历史规则），宏旺/象屿 走 304 通用表
   const c = (o) => PricingEngine.calculate({ material: '304', surface: '2B', thickness: '0.50', width: '1240', length: 'C', film1: '', film2: '', basePrice: 13000, origin: o });
   eq(c('甬金').detail.thickTable, '甬金 加价', '甬金304 表名');
   eq(c('上克').detail.thickTable, '上克 加价', '上克304 表名');
   eq(c('张浦').detail.thickTable, '张浦 加价', '张浦304 表名');
   eq(c('宏旺').detail.thickTable, '304 加价', '宏旺304 表名');
-  eq(c('德龙').detail.thickTable, '304 加价', '德龙304 表名');
+  eq(c('象屿').detail.thickTable, '304 加价', '象屿304 表名');
   // 316L 产地表同样不受影响
   eq(PricingEngine.getThicknessSurcharge('0.50', false, '316L', '甬金', '2B'), 700, '甬金316L 0.50 → 700');
   eq(PricingEngine.getThicknessSurcharge('0.50', false, '316L', '张浦', '2B'), 900, '张浦316L 0.50 → 900');
@@ -2012,7 +2012,7 @@ test('v1.0.215 304/316L 产地表回归（宏旺 304 0.26→1500）', () => {
 });
 
 test('v1.0.215 calculate 不影响其它材质路径', () => {
-  const r = PricingEngine.calculate({ material: '304', surface: '2B', thickness: '0.50', width: '1219', length: 'C', film1: '', film2: '', basePrice: 13000, origin: '德龙' });
+  const r = PricingEngine.calculate({ material: '304', surface: '2B', thickness: '0.50', width: '1219', length: 'C', film1: '', film2: '', basePrice: 13000, origin: '象屿' });
   eq(r.success, true, '304 回归: ' + (r.errors || []).join(';'));
 });
 
@@ -2139,6 +2139,34 @@ test('v1.0.235 梓烨 J1-J4 表面 2B 均走 1219/1240 四尺', () => {
     const r = PricingEngine.calculate({ material: m, surface: '2B', thickness: '1.00', width: '1240', length: 'C', origin: '梓烨', basePrice: 8600 });
     if (!r.success) throw new Error(m + ': ' + (r.errors || []).join(';'));
   });
+});
+
+// === v1.0.237（用户规则）：304 产地「德龙」改名为「象屿」 ===
+test('v1.0.237 304 产地列表首项为「象屿」，不含「德龙」', () => {
+  const list = PricingEngine.ORIGIN_MATERIAL_ALLOW['304'];
+  if (list.indexOf('象屿') < 0) throw new Error('304 白名单缺「象屿」: ' + list.join('/'));
+  if (list.indexOf('德龙') >= 0) throw new Error('304 白名单仍有「德龙」: ' + list.join('/'));
+});
+test('v1.0.237 旧名「德龙」解析仍可用（向后兼容历史报价）', () => {
+  const p = PricingEngine.parseFreeText('德龙 304 1.00*1240*C');
+  if (!p.origin) throw new Error('未能解析产地');
+  const r = PricingEngine.calculate({ material: '304', surface: '2B', thickness: '1.00', width: '1240', length: 'C', origin: '象屿', basePrice: 15000 });
+  if (!r.success) throw new Error('象屿 304 应可算: ' + (r.errors || []).join(';'));
+});
+test('v1.0.237 「德龙」仅存在于兼容代码中，不作为产地选项出现', () => {
+  // 产地下拉不能含德龙
+  const cfg = fs.readFileSync(__dirname + '/config.js', 'utf8');
+  const m = cfg.match(/const ORIGIN_PRESETS = \[([^\]]*)\]/);
+  if (!m) throw new Error('找不到 ORIGIN_PRESETS');
+  if (m[1].indexOf('德龙') >= 0) throw new Error('ORIGIN_PRESETS 仍有德龙');
+  if (m[1].indexOf('象屿') < 0) throw new Error('ORIGIN_PRESETS 缺象屿');
+  // 关键词表允许保留旧名（解析历史文本用），但必须有象屿
+  const km = cfg.match(/const ORIGIN_KEYWORDS = \[([^\]]*)\]/);
+  if (!km) throw new Error('找不到 ORIGIN_KEYWORDS');
+  if (km[1].indexOf('象屿') < 0) throw new Error('ORIGIN_KEYWORDS 缺象屿');
+  // engine.js 必须有德龙→象屿 归一
+  const eng = fs.readFileSync(__dirname + '/engine.js', 'utf8');
+  if (eng.indexOf("origin === '德龙'") < 0) throw new Error('engine.js 缺德龙→象屿归一');
 });
 console.log(`\n========== ${pass} passed, ${fail} failed ==========`);
 process.exit(fail > 0 ? 1 : 0);

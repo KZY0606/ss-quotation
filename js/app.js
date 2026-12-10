@@ -26,8 +26,15 @@ const App = (() => {
   let lockedOrigins = {};
   // v1.0.230：新增产地「宝嘉」——只有四尺（1219/1240、1250/1280 两档），J1-J4 × 2B/2BB/BA/2BA 共 12 种基价
   const ORIGINS_201 = ['宏旺', '宝嘉'];
-  // 304 产地顺序（2026-08-20 用户指定）：德龙、宏旺、上克、甬金、张浦、太钢
-  const ORIGINS_304 = ['德龙', '宏旺', '上克', '甬金', '张浦', '太钢'];
+  // 304 产地顺序（2026-08-20 用户指定）：象屿、宏旺、上克、甬金、张浦、太钢
+  // v1.0.237（用户规则）：304 产地「德龙」改名为「象屿」
+  // 旧名兼容：云端/本地历史数据的 key 仍是「德龙」，读取时统一归一为「象屿」，避免已保存基价丢失
+  function normalizeOrigin304(o) {
+    var s = String(o == null ? '' : o).trim();
+    if (s === '德龙' || s === '德龙304') return '象屿';
+    return s;
+  }
+  const ORIGINS_304 = ['象屿', '宏旺', '上克', '甬金', '张浦', '太钢'];
   // 各产地 J2 基价 (304)
   let originPrices304 = {};
   let lockedOrigins304 = {};
@@ -961,16 +968,18 @@ const App = (() => {
       const raw304ff = localStorage.getItem('kk_locked_prices_304_ff');
       if (raw304ff) {
         const d = JSON.parse(raw304ff);
-        for (const [o, p] of Object.entries(d)) { fiveFootPrices304[o] = p; lockedFiveFoot304[o] = true; }
+        for (const [o, p] of Object.entries(d)) { const o2 = normalizeOrigin304(o); fiveFootPrices304[o2] = p; lockedFiveFoot304[o2] = true; }
       }
     } catch (e) { /* ignore */ }
     const raw304 = localStorage.getItem('kk_locked_prices_304');
       if (!raw304) return;
       const data304 = JSON.parse(raw304);
       for (const [o, p] of Object.entries(data304)) {
-        if (originPrices304.hasOwnProperty(o) || originOrder.includes(o)) {
-          originPrices304[o] = p;
-          lockedOrigins304[o] = true;
+        // v1.0.237：本地缓存旧 key「德龙」归一为「象屿」，避免已保存基价丢失
+        const o2 = normalizeOrigin304(o);
+        if (originPrices304.hasOwnProperty(o2) || originOrder.includes(o2)) {
+          originPrices304[o2] = p;
+          lockedOrigins304[o2] = true;
         }
       }
     } catch (e) { /* ignore */ }
@@ -1060,7 +1069,9 @@ const App = (() => {
     }
     if (p.originPrices304 && typeof p.originPrices304 === 'object') {
       for (const [o, v] of Object.entries(p.originPrices304)) {
-        if (originPrices304.hasOwnProperty(o) || originOrder.includes(o)) { originPrices304[o] = v; lockedOrigins304[o] = false; changed = true; }
+        // v1.0.237：旧云端数据 key「德龙」归一为「象屿」
+        const o2 = normalizeOrigin304(o);
+        if (originPrices304.hasOwnProperty(o2) || originOrder.includes(o2)) { originPrices304[o2] = v; lockedOrigins304[o2] = false; changed = true; }
       }
     }
     if (p.originPrices316L && typeof p.originPrices316L === 'object') {
@@ -2129,10 +2140,10 @@ const App = (() => {
       });
       h.push('</table>');
     };
-    // 201 通用表（宏旺 201 正材；北港 J1/J5、德龙/永达 201 同表）
+    // 201 通用表（宏旺 201 正材；北港 J1/J5、象屿/永达 201 同表）
     h.push('<h4 class="ref-subtitle">宏旺201(正材)</h4>');
     refTable(THICKNESS_SURCHARGE);
-    h.push('<div style="font-size:11px;font-weight:500;color:var(--text-muted);margin:4px 0 4px;">北港 201J1/J5、德龙 201、永达 201：厚度加价与宏旺 201 正材一致（直接用本表数值）</div>');
+    h.push('<div style="font-size:11px;font-weight:500;color:var(--text-muted);margin:4px 0 4px;">北港 201J1/J5、象屿 201、永达 201：厚度加价与宏旺 201 正材一致（直接用本表数值）</div>');
 
 
     // v1.0.215：压延料（轧硬料）不再单独加厚度加价
@@ -2144,8 +2155,8 @@ const App = (() => {
     refTable(ORIGIN_THICKNESS_SURCHARGE_201['梓烨']);
     h.push('<div style="font-size:11px;font-weight:500;color:var(--text-muted);margin:4px 0 4px;">仅 1219/1240mm 宽度；0.31-0.32mm 未单独给档，并入 0.29-0.32 档 +1000</div>');
 
-    // 304 通用表（宏旺已建独立表，通用表仅德龙）
-    h.push('<h4 class="ref-subtitle">德龙304</h4>');
+    // 304 通用表（宏旺已建独立表，通用表仅象屿）
+    h.push('<h4 class="ref-subtitle">象屿304</h4>');
     refTable(THICKNESS_SURCHARGE_304);
 
     // 304 产地特异性表（宏旺 上限 3.00；张浦 上限 6.00）

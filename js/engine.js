@@ -155,6 +155,8 @@ const PricingEngine = (() => {
     const t = parseFloat(thickness);
     // v1.0.215：产地旧名（本地201(压延)/本地201/本地）统一归一到「梓烨」
     if (origin === '本地201(压延)' || origin === '本地201' || origin === '本地' || origin === '梓烨201') origin = '梓烨';
+    // v1.0.237：「德龙」改名为「象屿」，旧名解析出来统一归一，保证历史报价文本结果不变
+    if (origin === '德龙' || origin === '德龙304') origin = '象屿';
     // 400系：按材质+表面(+产地)对应独立加价，无匹配则返回 null
     if (material && THICKNESS_SURCHARGE_400) {
       // 标准化：Excel中"非标"可能没有括号
@@ -200,7 +202,7 @@ const PricingEngine = (() => {
       }
       return null;
     }
-    // 304：有产地特异性加价则用，否则用统一宏旺/德龙标准
+    // 304：有产地特异性加价则用，否则用统一宏旺/象屿标准
     if (material && (material === '304' || material.startsWith('304'))) {
       if (origin && ORIGIN_THICKNESS_SURCHARGE_304 && ORIGIN_THICKNESS_SURCHARGE_304[origin]) {
         return findInTable(ORIGIN_THICKNESS_SURCHARGE_304[origin], t);
@@ -776,6 +778,7 @@ const PricingEngine = (() => {
     }
     // v1.0.220 产地旧名就地归一（保证白名单校验与加价表、表名一致）
     if (item.origin === '本地201(压延)' || item.origin === '本地201' || item.origin === '本地' || item.origin === '梓烨201') item.origin = '梓烨';
+    if (item.origin === '德龙' || item.origin === '德龙304') item.origin = '象屿';   // v1.0.237 德龙改名象屿
     // 2026-08-22 用户规则：201 材质不提供 1250/1280mm 宽度，一律不计算（卷板/平板都拦）
     if ((width === 1250 || width === 1280) && /^201/.test(String(material || '').toUpperCase())) {
       errors.push('201 材质不提供 ' + width + 'mm 宽度，无法计算（2026-08-22 用户规则）');
@@ -1484,6 +1487,8 @@ const PricingEngine = (() => {
     }
     // v1.0.215：梓烨 多写法归一（梓烨/梓烨；旧名 本地201(压延)/本地201/本地 一并兼容；'压延'单独出现仍是轧硬料标志）
     if (origin === '本地201(压延)' || origin === '本地201' || origin === '本地') origin = '梓烨';
+    // v1.0.237：「德龙」改名为「象屿」，历史报价文本里的旧名统一归一
+    if (origin === '德龙' || origin === '德龙304') origin = '象屿';
     if (_ziyeOrigin) origin = '梓烨';
 
     // 提取保护膜（如果括号里没找到）
