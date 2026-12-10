@@ -141,7 +141,7 @@ const PricingEngine = (() => {
     if (!band) return null;
     // 1524 与 1500 同价（2026-08-22 用户规则：1524 归类到 1500mm 一块，都是齐边）
     const keyW = (w === 1524) ? 1500 : w;
-    return group + '_' + keyW + '_' + band.key;
+    // v1.0.239：低段（1000-1999）复用基础档 s 的价格键，计算时再加 SHEET_LOW_BAND_SURCHARGE    const bandKey = (band.key === 'low') ? 's' : band.key;    return group + '_' + keyW + '_' + bandKey;
   }
 
   function getThicknessSurcharge(thickness, isYanYan, material, origin, surface) {
@@ -263,7 +263,7 @@ const PricingEngine = (() => {
       const L = parseFloat(f.length);
       const bands = (!isNarrow && (w === 1500 || w === 1530 || w === 1524)) ? SHEET_LENGTH_BANDS_WIDE : SHEET_LENGTH_BANDS;
       if (!(L >= 0) || !bands.some(b => L >= b.min && L <= b.max)) {
-        const rangeTxt = (!isNarrow && (w === 1500 || w === 1530 || w === 1524)) ? '2100-3055 或 3056-4000' : '2100-2500 或 3000-4000';
+        const rangeTxt = '1000-1999 或 2000-2500 或 2501-4000';   // v1.0.239 三档统一
         errors.push('热轧平板长度 ' + f.length + 'mm 不在可算长度区间（' + rangeTxt + '）');
       }
       if (!packing) errors.push('热轧平板必须填写包装方式（木架/出口木箱/密封木箱/出口铁架/出口铁箱）');
@@ -835,10 +835,7 @@ const PricingEngine = (() => {
         else if (width === 1500 || width === 1530 || width === 1524) bands = SHEET_LENGTH_BANDS_WIDE;
         else bands = SHEET_LENGTH_BANDS;
         if (!(L >= 0) || !bands.some(b => L >= b.min && L <= b.max)) {
-          let rangeTxt;
-          if (width === 1030 || width === 1000) rangeTxt = '1001-2000 或 2001-4000';
-          else if (width === 1500 || width === 1530 || width === 1524) rangeTxt = '2100-3055 或 3056-4000';
-          else rangeTxt = '2100-2500 或 3000-4000';
+        const rangeTxt = '1000-1999 或 2000-2500 或 2501-4000';   // v1.0.239 三档统一
           errors.push(`平板长度 ${length}mm 不在可计算长度区间（${rangeTxt}，2026-08-22 用户规则）`);
         }
       }
@@ -1226,6 +1223,10 @@ const PricingEngine = (() => {
       const detailKey = getSheetMarkupKey(material, width, length);
       if (detailKey && SHEET_MARKUP_DETAIL[detailKey] != null) {
         markup = SHEET_MARKUP_DETAIL[detailKey];
+      // v1.0.239：低段 1000-1999 = 基础档 + SHEET_LOW_BAND_SURCHARGE（100），所有宽度/边部一致
+      if (parseFloat(length) >= 1000 && parseFloat(length) <= 1999) {
+        markup += (typeof SHEET_LOW_BAND_SURCHARGE === 'number') ? SHEET_LOW_BAND_SURCHARGE : 100;
+      }
         usedSheetDetail = true;
         markupDetail = {
           group: 'sheet',
@@ -1649,7 +1650,7 @@ const PricingEngine = (() => {
     ORIGIN_THICKNESS_SURCHARGE_201, ORIGIN_THICKNESS_SURCHARGE_304, ORIGIN_THICKNESS_SURCHARGE_316L,
     ORIGIN_MATERIAL_ALLOW, ORIGIN_ZERO_SURCHARGE,
     SURFACE_FEES, SURFACE_FEES_304, FILM_FEES, SALES_MARKUP, COIL_MARKUP_DETAIL, COIL_MARKUP_DETAIL_316L, MATERIAL_OFFSETS, THICKNESS_SURCHARGE_400,
-    SHEET_MARKUP_DETAIL, SHEET_LENGTH_BANDS, SHEET_LENGTH_BANDS_NARROW, SHEET_LENGTH_BANDS_WIDE, PACKING_OPTIONS, PACKING_WOODEN_BOX_SURCHARGE,
+    SHEET_MARKUP_DETAIL, SHEET_LENGTH_BANDS, SHEET_LENGTH_BANDS_NARROW, SHEET_LENGTH_BANDS_WIDE, SHEET_LOW_BAND_SURCHARGE, PACKING_OPTIONS, PACKING_WOODEN_BOX_SURCHARGE,
     SHEET_PACKING_FEES, SHEET_CONTAINER_FEE,
     WIDTH_BANDS_201, WIDTH_TO_BAND_201, MATERIALS_201, BEIGANG, getWidthBand201, isMaterial201,
     THICK_BANDS_1500, THICK_BANDS_1500_LABELS, getThickBand1500,

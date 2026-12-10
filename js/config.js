@@ -978,21 +978,21 @@ const SHEET_MARKUP_DETAIL = {
   '316l_1530_s': 500, '316l_1530_l': 550,
   '316l_1500_s': 700, '316l_1500_l': 750
 };
-// 平板可计算长度区间（用户规则：区间外一律报错不计算）
+// v1.0.239（2026-10-13 用户规则）：平板长度统一三档，所有宽度、毛边/齐边一致
+//   低段 low  1000-1999：基础价 + 100
+//   基础 base 2000-2500：SHEET_MARKUP_DETAIL 中的 s 值
+//   中段 high 2501-4000：基础价 + 50
+// 三段严丝合缝、无重叠无空档；区间外一律报错不计算
 const SHEET_LENGTH_BANDS = [
-  { key: 's', min: 2100, max: 2500 },
-  { key: 'l', min: 3000, max: 4000 }
+  { key: 'low', min: 1000, max: 1999 },
+  { key: 's', min: 2000, max: 2500 },
+  { key: 'l', min: 2501, max: 4000 }
 ];
-// 1030/1000 宽度平板的长度区间（用户规则：1001-2000 / 2001-4000）
-const SHEET_LENGTH_BANDS_NARROW = [
-  { key: 's', min: 1001, max: 2000 },
-  { key: 'l', min: 2001, max: 4000 }
-];
-// 1500/1530 宽度平板（用户规则：2100-3055 / 3056-4000）
-const SHEET_LENGTH_BANDS_WIDE = [
-  { key: 's', min: 2100, max: 3055 },
-  { key: 'l', min: 3056, max: 4000 }
-];
+// 窄板（1030/1000）与五尺（1500/1524/1530）同样使用上面这套三档（v1.0.239 起不再单独维护）
+const SHEET_LENGTH_BANDS_NARROW = SHEET_LENGTH_BANDS;
+const SHEET_LENGTH_BANDS_WIDE = SHEET_LENGTH_BANDS;
+// 低段（1000-1999）在基础档之上的加价（元/吨）：所有宽度、毛边齐边一律 +100
+const SHEET_LOW_BAND_SURCHARGE = 100;
 
 // 包装方式（2026-08-22 用户规则）：平板五选一（木架/出口木箱/密封木箱/出口铁架/出口铁箱），卷板不校验
 // 出口木箱 = 木架基准 + PACKING_WOODEN_BOX_SURCHARGE

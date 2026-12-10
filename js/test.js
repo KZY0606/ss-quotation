@@ -2168,5 +2168,48 @@ test('v1.0.237 「象屿」仅存在于兼容代码中，不作为产地选项�
   const eng = fs.readFileSync(__dirname + '/engine.js', 'utf8');
   if (eng.indexOf("origin === '德龙'") < 0) throw new Error('engine.js 缺德龙→象屿归一');
 });
+
+// === v1.0.239（2026-10-13 用户规则）：平板长度统一三档 ===
+//   低段 low 1000-1999 = 基础 + 100；基础 base 2000-2500；中段 high 2501-4000 = 基础 + 50
+//   所有宽度、毛边齐边一律适用
+test('v1.0.239 长度三档定义正确', () => {
+  const bands = PricingEngine.SHEET_LENGTH_BANDS;
+  eq(bands.length, 3, '应有 3 档');
+  eq(bands[0].key + ':' + bands[0].min + '-' + bands[0].max, 'low:1000-1999', '低段');
+  eq(bands[1].key + ':' + bands[1].min + '-' + bands[1].max, 's:2000-2500', '基础');
+  eq(bands[2].key + ':' + bands[2].min + '-' + bands[2].max, 'l:2501-4000', '中段');
+  eq(PricingEngine.SHEET_LOW_BAND_SURCHARGE, 100, '低段加价 100');
+});
+test('v1.0.239 全部宽度：低段=基础+100，中段=基础+50', () => {
+  const cases = [
+    [1240, '304', '宏旺', 15000], [1219, '304', '宏旺', 15000],
+    [1030, '304', '宏旺', 15000], [1000, '304', '宏旺', 15000],
+    [1280, '304', '宏旺', 15000], [1250, '304', '宏旺', 15000],
+    [1530, '304', '宏旺', 15000], [1500, '304', '宏旺', 15000],
+    [1240, '316L', '甬金', 25000], [1500, '316L', '甬金', 25000]
+  ];
+  cases.forEach(function (c) {
+    const mk = function (len) {
+      return PricingEngine.calculate({ material: c[1], surface: '2B', thickness: '1.00', width: String(c[0]), length: String(len), origin: c[2], basePrice: c[3], packing: '木架' });
+    };
+    const low = mk(1500), base = mk(2250), high = mk(3000);
+    if (!low.success || !base.success || !high.success) throw new Error(c[0] + ' ' + c[1] + ' 计算失败');
+    eq(low.detail.markup - base.detail.markup, 100, c[0] + ' ' + c[1] + ' 低段应为基础+100');
+    eq(high.detail.markup - base.detail.markup, 50, c[0] + ' ' + c[1] + ' 中段应为基础+50');
+  });
+});
+test('v1.0.239 边界：1000/1999 低段，2000/2500 基础，2501/4000 中段，999/4001 报错', () => {
+  const mk = function (len) {
+    return PricingEngine.calculate({ material: '304', surface: '2B', thickness: '1.00', width: '1240', length: String(len), origin: '宏旺', basePrice: 15000, packing: '木架' });
+  };
+  eq(mk(1000).detail.markup, 400, '1000 低段');
+  eq(mk(1999).detail.markup, 400, '1999 低段末');
+  eq(mk(2000).detail.markup, 300, '2000 基础起点');
+  eq(mk(2500).detail.markup, 300, '2500 基础末');
+  eq(mk(2501).detail.markup, 350, '2501 中段起点');
+  eq(mk(4000).detail.markup, 350, '4000 中段末');
+  eq(mk(999).success, false, '999 应报错');
+  eq(mk(4001).success, false, '4001 应报错');
+});
 console.log(`\n========== ${pass} passed, ${fail} failed ==========`);
 process.exit(fail > 0 ? 1 : 0);
