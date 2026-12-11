@@ -386,7 +386,6 @@ const App = (() => {
     els.emptyState = dom('emptyState'); els.resultCard = dom('resultCard');
     els.totalC = dom('totalCount'); els.okC = dom('successCount'); els.errC = dom('errorCount');
     els.minP = dom('minSaleTax'); els.maxP = dom('maxSaleTax');
-    els.freeText = dom('freeText'); els.parseTextBtn = dom('parseTextBtn');
     els.calcModeSheet = dom('calcModeSheet');
     els.calcModeCustom = dom('calcModeCustom');
     els.customUnitBar = dom('customUnitBar');
@@ -469,7 +468,6 @@ const App = (() => {
       });
     }
     els.fileInput.addEventListener('change', handleFile);
-    els.parseTextBtn.addEventListener('click', parseText);
     els.addOriginBtn.addEventListener('click', addOrigin);
     els.expandAllBtn.addEventListener('click', toggleAllExpand);
 
@@ -2538,116 +2536,6 @@ const App = (() => {
       render();
     }).catch(err => showToast('解析失败: ' + err.message, 'error'));
     e.target.value = '';
-  }
-
-  function parseText() {
-    const text = els.freeText.value.trim();
-    if (!text) { showToast('请输入数据', 'error'); return; }
-
-    // Detect grouped format: 第一行有公共信息（产地/材质/基础规格），后续有"表面："行
-    function isGroupedFormat(lines) {
-      const first = lines[0] || '';
-      const hasSurface = lines.some(l => /表面[：:]/.test(l));
-      const hasSpec = /\d+\.?\d*\s*[*×xX]\s*\d+/.test(first);
-      const hasOrigin = ORIGIN_KEYWORDS.some(o => first.includes(o));
-      return hasSurface && hasSpec && (hasOrigin || lines.length > 3);
-    }
-
-    function extractCommonInfo(raw) {
-      let s = raw.replace(/[，,、；;：:]/g, ' ').trim();
-      let origin = '', material = '';
-      for (const op of ORIGIN_KEYWORDS) { if (s.includes(op)) { origin = op; s = s.replace(op, ' ').trim(); break; } }
-      // v1.0.225（2026-09-14）：400 系补齐「材质/表面」与「只写材质」两种写法
-      const mps = ['201J5','201J4','201J1','201J3','201J2','201','304','316L','410S/2BA(非标)','410S/BA','410S/2BA','430B/2BA','430/2BA','430W/2BA','430W/2BB','410S','430B','430/BA','430W','410','430'];
-      for (const mp of mps) { if (s.toUpperCase().includes(mp)) { material = mp; s = s.replace(new RegExp(mp,'gi'), ' ').trim(); break; } }
-      let width = 1240, length = 'C';
-      const sp = s.match(/(\d+\.?\d*)\s*[*×xX]\s*(\d+\.?\d*)(?:\s*MM)?/i);
-      if (sp) { width = parseFloat(sp[1]); length = sp[2]; }
-      else { const sp2 = s.match(/(\d+)\s*[*×xX]\s*(\d+)/); if (sp2) { width = parseFloat(sp2[1]); length = sp2[2]; } }
-      return { origin, material, width, length };
-    }
-
-    function extractSurfaceFilm(line) {
-      const m = line.match(/表面[：:]\s*(.+?)\s*膜[：:]\s*(.+)/);
-      if (!m) return null;
-      const surface = m[1].trim();
-      const filmPart = m[2].trim();
-      const fps = filmPart.split('+').map(s => s.trim());
-      let f1 = '', f2 = '';
-      const normed = PricingEngine.normalizeFilm(fps[0]) || fps[0];
-      f1 = normed;
-      if (fps.length > 1) f2 = PricingEngine.normalizeFilm(fps[1]) || fps[1];
-      return { surface, film1: f1, film2: f2 };
-    }
-
-    function extractThickness(line) {
-      // 优先匹配厚度范围（如 0.55-0.60MM），其次单值
-      const m = line.match(/(\d+\.?\d*(?:\s*[-~—–]\s*\d+\.?\d*)?)\s*MM/i);
-      return m ? m[1] : null;
-    }
-
-    const rawLines = text.split('\n');
-    const trimmed = rawLines.map(l => l.trim());
-
-    // 如果数量少，先尝试原始逐行解析
-    let count = 0;
-    const useGrouped = isGroupedFormat(trimmed);
-    let items = [];
-
-    if (useGrouped) {
-      const common = extractCommonInfo(trimmed[0]);
-      let curSurface = '', curFilm1 = '', curFilm2 = '';
-      for (let i = 1; i < trimmed.length; i++) {
-        const line = trimmed[i];
-        if (!line) continue;
-        const sf = extractSurfaceFilm(line);
-        if (sf) { curSurface = sf.surface; curFilm1 = sf.film1; curFilm2 = sf.film2; continue; }
-        const thk = extractThickness(line);
-        if (thk !== null && curSurface) {
-          const fakeLine = `${common.origin || '宏旺'}${common.material} ${curSurface} ${curFilm1}${curFilm2 ? '+' + curFilm2 : ''} ${thk}*${common.width}*${common.length}`;
-          const p = PricingEngine.parseFreeText(fakeLine, {});
-          if (p && p.thickness && p.width) items.push(p);
-        }
-      }
-    } else {
-      // v1.0.136 表头表格识别（Excel 粘贴：tab/逗号分隔，首行含表头如「检测要求」）
-      const firstLine = trimmed[0] || '';
-      const headCells = firstLine.split(/[\t,，;；]+/).map(s => s.trim());
-      const hasHeader = headCells.length >= 3 && headCells.some(h => /检测|材质|钢种|厚度|标厚|宽度|规格|表面|保护膜|垫纸|件数/.test(h));
-      if (hasHeader) {
-        for (let i = 1; i < trimmed.length; i++) {
-          const row = trimmed[i].split(/[\t,，;；]+/).map(s => s.trim());
-          if (!row.join('')) continue;
-          const it = ExcelParser.parseRow(row, headCells, {});
-          if (it && (it.thickness || it.width)) items.push(it);
-        }
-      } else {
-        // 原始逐行解析
-        for (const line of trimmed) {
-          if (!line) continue;
-          const p = PricingEngine.parseFreeText(line, {});
-          if (p && p.thickness && p.width) items.push(p);
-        }
-      }
-    }
-
-    for (const p of items) {
-      if (p.origin && !originOrder.includes(p.origin)) {
-        originOrder.push(p.origin);
-        originPrices[p.origin] = emptyOrigin201();
-      }
-      const bp = getMaterialPrice(p.origin || '宏旺', p.material, p.surface, parseFloat(p.width), parseFloat(p.thickness));
-      // v1.0.96：基价无效也入行（计算时给出明确错误，如五尺宽度未提供），不再静默丢弃
-      p.basePrice = bp || 0;
-      dataItems.push(p);
-      count++;
-    }
-    if (count > 0) {
-      results = []; renderOriginGrid();
-      showToast(`解析 ${count} 条`, 'success');
-      els.freeText.value = '';
-      render();
-    } else { showToast('未能解析（检查各产地基价是否已设置）', 'error'); }
   }
 
   function isSheetMode() { return !!(els.calcModeSheet && els.calcModeSheet.checked); }

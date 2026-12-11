@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>KK不锈钢报价系统</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="stylesheet" href="css/style.css?v=1.0.242">
+  <link rel="stylesheet" href="css/style.css?v=1.0.244">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
@@ -246,22 +246,6 @@
           <label class="term-radio"><input type="radio" name="customUnit" value="sheet" onchange="App.onCustomUnitChange()"><span>按张（元/张）</span></label>
           <span style="margin-left:8px;font-size:12px;color:var(--text-muted)">定制化：限平板；包装费总额手动填写按件数均摊；装柜/边部/表面/膜费可展开修改（仅当次有效）</span>
         </div>
-        <div class="tab-bar">
-          <button class="tab-btn active" data-tab="text"><span>📝</span> 粘贴文本</button>
-        </div>
-
-        <div class="tab-panel active" id="tab-text">
-          <textarea id="freeText" class="free-text-area" placeholder="每行一条，格式示例：
-宏旺201J2 NO.4 5C-FILM 0.50*1240*C
-青山201J1压延 8K黄钛金 7C-FILM 0.50*1219*2500
-联众201J4 2B 0.80*1500*C"></textarea>
-          <div style="display:flex;align-items:center;justify-content:space-between;margin-top:10px;">
-            <div class="text-hint">
-              支持 <b>产地+材质+表面+保护膜+规格</b>，用 <code>压延</code> 标记压延料，<code>C</code> 表示卷板
-            </div>
-            <button class="btn btn-primary" id="parseTextBtn">解析并添加</button>
-          </div>
-        </div>
 
       </div>
     </div>
@@ -305,21 +289,21 @@
     <div class="empty-state" id="emptyState">
       <div class="empty-icon">🔩</div>
       <h3>KK不锈钢报价系统</h3>
-      <p>上传 Excel、粘贴文本或手动添加数据开始报价</p>
+      <p>上传 Excel 或手动添加数据开始报价</p>
     </div>
 
     <div class="footer">KK不锈钢报价系统 · 201系列 · 含压延料 · 多产地</div>
   </div>
 
   <!-- v1.0.212: Excel 组件按需加载（首屏少下 ~1.8MB） -->
-  <script src="js/auth.js?v=1.0.212"></script>
-  <script src="js/changelog.js?v=1.0.225"></script>
-<script src="js/config.js?v=1.0.242"></script>
-  <script src="js/engine.js?v=1.0.242"></script>
-  <script src="js/parser.js?v=1.0.212"></script>
-    <script src="js/contract-template.js?v=1.0.198"></script>
-    <script src="js/quote-template.js?v=1.0.198"></script>
-  <script src="js/app.js?v=1.0.242"></script>
+  <script src="js/auth.js?v=1.0.244"></script>
+  <script src="js/changelog.js?v=1.0.244"></script>
+<script src="js/config.js?v=1.0.244"></script>
+  <script src="js/engine.js?v=1.0.244"></script>
+  <script src="js/parser.js?v=1.0.244"></script>
+    <script src="js/contract-template.js?v=1.0.244"></script>
+    <script src="js/quote-template.js?v=1.0.244"></script>
+  <script src="js/app.js?v=1.0.244"></script>
   <script>
     document.querySelectorAll('.tab-btn').forEach(btn => {
       btn.addEventListener('click', () => {
